@@ -1,0 +1,8 @@
+@{
+    ViewData["Title"] = "Error";
+}
+
+<h1 class="h3 text-danger">Ocurrió un error</h1>
+<p>No se pudo completar la operación. Intenta de nuevo y, si el problema continúa, avisa al administrador indicando este código:</p>
+<p><code>@(Activity.Current?.Id ?? Context.TraceIdentifier)</code></p>
+<a class="btn btn-primary" asp-controller="Home" asp-action="Index">Volver al inicio</a>

@@ -1,0 +1,23 @@
+using MediCore.Web.Domain.Entities;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace MediCore.Web.Data;
+
+/// <summary>
+/// Puerta de entrada a la base de datos. Hereda de IdentityDbContext, que ya incluye las tablas de
+/// usuarios y roles (AspNetUsers, AspNetRoles...). Aquí añadimos las tablas propias de MediCore.
+/// </summary>
+public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<ApplicationUser>(options)
+{
+    public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
+    public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Carga automáticamente todas las clases de Data/Configurations (una por tabla).
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+}

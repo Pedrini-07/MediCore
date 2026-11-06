@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Identificador de "User Secrets": ahí se guarda la contraseña del administrador inicial, fuera del repositorio -->
+    <UserSecretsId>7d4b6e1a-2c3f-4a85-9e0b-1f6a8c5d2e47</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Dependencia indirecta: otro paquete la trae en la versión 9.0.11, que tiene dos vulnerabilidades conocidas
+         (GHSA-846f-f764-76mx y GHSA-2fmv-rv2c-59x7). Al pedirla aquí directamente, NuGet usa esta versión corregida.
+         Se puede quitar cuando los paquetes que la traen se actualicen. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+  </ItemGroup>
+
+</Project>

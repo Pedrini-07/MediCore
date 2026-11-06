@@ -1,0 +1,111 @@
+using MediCore.Web.Data;
+using MediCore.Web.Data.Seed;
+using MediCore.Web.Domain.Entities;
+using MediCore.Web.Services.Auditoria;
+using MediCore.Web.Services.Notificaciones;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---------------------------------------------------------------------------------------------
+// Base de datos
+// La cadena de conexión se lee cuando se crea el DbContext (no aquí arriba) para que las pruebas
+// automáticas puedan sustituirla por la de una base de datos temporal.
+// ---------------------------------------------------------------------------------------------
+builder.Services.AddDbContext<AppDbContext>((servicios, opciones) =>
+{
+    var cadenaConexion = servicios.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Falta la cadena de conexión 'DefaultConnection'.");
+    opciones.UseSqlServer(cadenaConexion);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Identidad: usuarios, roles y contraseñas (RF-01, RF-02, RNF-01)
+// Identity guarda las contraseñas con hash seguro; nunca en texto plano.
+// ---------------------------------------------------------------------------------------------
+builder.Services
+    .AddIdentity<ApplicationUser, IdentityRole>(opciones =>
+    {
+        opciones.User.RequireUniqueEmail = true;
+
+        opciones.Password.RequiredLength = 8;
+        opciones.Password.RequireDigit = true;
+        opciones.Password.RequireLowercase = true;
+        opciones.Password.RequireUppercase = true;
+        opciones.Password.RequireNonAlphanumeric = false;
+
+        // Tras 5 intentos fallidos la cuenta se bloquea 5 minutos.
+        opciones.Lockout.AllowedForNewUsers = true;
+        opciones.Lockout.MaxFailedAccessAttempts = 5;
+        opciones.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddEntityFrameworkStores<AppDbContext>();
+
+builder.Services.ConfigureApplicationCookie(opciones =>
+{
+    opciones.LoginPath = "/Account/Login";
+    opciones.AccessDeniedPath = "/Account/AccessDenied";
+    opciones.Cookie.HttpOnly = true;
+    opciones.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+    opciones.SlidingExpiration = true;
+});
+
+// ---------------------------------------------------------------------------------------------
+// Autorización "cerrada por defecto" (RNF-02, RN-07)
+// Cualquier ruta exige haber iniciado sesión, salvo las marcadas con [AllowAnonymous].
+// Si alguien olvida proteger una pantalla nueva, queda protegida igual.
+// ---------------------------------------------------------------------------------------------
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+builder.Services.AddControllersWithViews();
+
+// ---------------------------------------------------------------------------------------------
+// Servicios propios
+// TimeProvider permite que las pruebas controlen "qué hora es" (útil para citas y caducidades).
+// ---------------------------------------------------------------------------------------------
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<INotificacionService, NotificacionService>();
+
+var app = builder.Build();
+
+// Al arrancar: aplica las migraciones pendientes y siembra roles y administrador.
+// Las pruebas automáticas usan el entorno "Testing" y administran su propia base de datos.
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    await using var alcance = app.Services.CreateAsyncScope();
+    await DbInitializer.InicializarAsync(alcance.ServiceProvider);
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+}
+
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseHttpsRedirection();
+}
+
+// Interfaz en español de México: formato de fechas y números.
+app.UseRequestLocalization(new RequestLocalizationOptions()
+    .SetDefaultCulture("es-MX")
+    .AddSupportedCultures("es-MX")
+    .AddSupportedUICultures("es-MX"));
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.Run();
+
+// Permite que el proyecto de pruebas arranque la aplicación completa en memoria.
+public partial class Program { }

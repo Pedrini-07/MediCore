@@ -1,0 +1,31 @@
+# Convenciones de estilo compartidas (RNF-08). Visual Studio las aplica automáticamente.
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,xml,csproj,slnx,props,targets,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# Un namespace por archivo, sin llaves extra
+csharp_style_namespace_declarations = file_scoped:suggestion
+# using de System primero
+dotnet_sort_system_directives_first = true
+# Preferir var cuando el tipo es evidente
+csharp_style_var_when_type_is_apparent = true:suggestion
+# Campos privados con guion bajo
+dotnet_naming_rule.campos_privados.symbols = campos_privados
+dotnet_naming_rule.campos_privados.style = prefijo_guion_bajo
+dotnet_naming_rule.campos_privados.severity = suggestion
+dotnet_naming_symbols.campos_privados.applicable_kinds = field
+dotnet_naming_symbols.campos_privados.applicable_accessibilities = private
+dotnet_naming_style.prefijo_guion_bajo.required_prefix = _
+dotnet_naming_style.prefijo_guion_bajo.capitalization = camel_case

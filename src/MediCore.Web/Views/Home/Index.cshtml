@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Inicio";
+    var roles = string.Join(", ", User.FindAll(ClaimTypes.Role).Select(c => c.Value));
+}
+
+<h1 class="h3">Bienvenido a MediCore</h1>
+<p class="text-muted">
+    Sesión iniciada como <strong>@User.Identity!.Name</strong> (@roles).
+</p>
+
+<div class="alert alert-info" role="alert">
+    La base del sistema ya está lista: inicio de sesión, roles y autorización.
+    Los módulos (pacientes, agenda, hospitalización, farmacia y dashboard) se irán habilitando por etapas.
+</div>

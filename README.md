@@ -1,0 +1,98 @@
+# MediCore
+
+Sistema inteligente de gestión hospitalaria — **prototipo académico**.
+Usa exclusivamente datos ficticios y no debe utilizarse para decisiones clínicas reales.
+
+Tecnologías: C#, ASP.NET Core MVC (.NET 10), Entity Framework Core, SQL Server, ASP.NET Core Identity, Bootstrap y xUnit.
+
+## Requisitos
+
+| Herramienta | Para qué | Cómo comprobar |
+|---|---|---|
+| .NET SDK 10.0.300 o superior (ver `global.json`) | Compilar y ejecutar | `dotnet --version` |
+| SQL Server (Developer, Express o LocalDB) + SSMS | Base de datos | Conectarse desde SSMS |
+| Git | Control de versiones | `git --version` |
+| Herramienta `dotnet-ef` | Crear migraciones | `dotnet ef --version` |
+| Certificado HTTPS de desarrollo | Abrir la app con https | `dotnet dev-certs https --trust` |
+
+Instalar `dotnet-ef` (una sola vez): `dotnet tool install --global dotnet-ef`
+
+## Primera ejecución
+
+Todos los comandos se ejecutan desde la carpeta raíz del repositorio.
+
+1. **Contraseña del administrador inicial** (se guarda en *User Secrets*, fuera del repositorio).
+   Debe tener mínimo 8 caracteres, con mayúscula, minúscula y número. **El texto `<tu contraseña>` es solo un marcador:
+   reemplázalo (con todo y los símbolos `<>`) por la contraseña que tú elijas.**
+
+   ```
+   dotnet user-secrets set "Seed:AdminPassword" "<tu contraseña>" --project src/MediCore.Web
+   ```
+
+2. **Solo si tu SQL Server no es `localhost`** (por ejemplo `localhost\SQLEXPRESS` o `(localdb)\MSSQLLocalDB`):
+
+   ```
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost\SQLEXPRESS;Database=MediCore;Trusted_Connection=True;TrustServerCertificate=True" --project src/MediCore.Web
+   ```
+
+3. **Compilar:** `dotnet build`
+
+4. **Migraciones.** La carpeta `src/MediCore.Web/Data/Migrations` se versiona en el repositorio. Si todavía no existe
+   (primera etapa del proyecto), créala con:
+
+   ```
+   dotnet ef migrations add CrearBaseInicial --project src/MediCore.Web --output-dir Data/Migrations
+   ```
+
+   No hace falta "actualizar la base de datos" a mano: la aplicación aplica las migraciones pendientes al arrancar.
+
+5. **Ejecutar:** `dotnet run --project src/MediCore.Web --launch-profile https`
+   Entra con `admin@medicore.local` y la contraseña del paso 1.
+
+## Pruebas
+
+```
+dotnet test
+```
+
+Las pruebas que usan base de datos crean y borran bases temporales llamadas `MediCore_Test_*` en tu SQL Server
+(usan autenticación de Windows; tu usuario necesita permiso para crear bases de datos).
+Si tu SQL Server no es `localhost`, define la variable de entorno `MEDICORE_TEST_SERVER`
+(por ejemplo `setx MEDICORE_TEST_SERVER "localhost\SQLEXPRESS"` y reinicia la terminal o Visual Studio).
+
+## Estructura
+
+```
+MediCore.slnx
+global.json            versión fija del SDK
+docs/                  decisiones, modelo de datos y convenciones
+src/MediCore.Web/
+  Authorization/       roles y políticas
+  Controllers/         reciben la petición y devuelven una vista (sin reglas de negocio)
+  Data/                DbContext, configuración de tablas, migraciones y datos iniciales
+  Domain/Entities/     las clases que representan las tablas
+  Services/            reglas de negocio, una carpeta por módulo
+  ViewModels/          datos que necesita cada pantalla
+  Views/               pantallas (Razor)
+  wwwroot/lib/         Bootstrap local (la demo funciona sin internet)
+tests/MediCore.Tests/  pruebas xUnit
+```
+
+## Documentación
+
+- [Decisiones técnicas y funcionales](docs/decisiones.md)
+- [Modelo de datos](docs/modelo-datos.md)
+- [Convenciones de código y de trabajo](docs/convenciones.md)
+
+## Estado
+
+| Etapa | Estado |
+|---|---|
+| 0. Fundación (Identity, roles, login, layout, auditoría y notificaciones base) | En verificación |
+| 1. Catálogos y personas | Pendiente |
+| 2. Agenda | Pendiente |
+| 3. Consultas | Pendiente |
+| 4. Hospitalización | Pendiente |
+| 5. Farmacia y alertas | Pendiente |
+| 6. Dashboard | Pendiente |
+| 7. Cierre y demo | Pendiente |

@@ -1,0 +1,9 @@
+/* Estilos propios de MediCore. Bootstrap aporta casi todo; aquí solo van los ajustes puntuales. */
+
+html {
+  font-size: 16px;
+}
+
+.navbar-brand {
+  letter-spacing: 0.02em;
+}

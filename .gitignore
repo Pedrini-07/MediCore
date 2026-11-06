@@ -1,0 +1,24 @@
+## Visual Studio / .NET
+.vs/
+.vscode/
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+TestResults/
+coverage/
+*.coverage
+*.trx
+
+## Secretos y configuración local (nunca se suben al repositorio)
+appsettings.*.local.json
+secrets.json
+
+## Archivos de base de datos local
+*.mdf
+*.ldf
+
+## Sistema operativo
+Thumbs.db
+.DS_Store

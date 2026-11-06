@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MediCore.Web/MediCore.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MediCore.Tests/MediCore.Tests.csproj" />
+  </Folder>
+</Solution>
