@@ -1,6 +1,6 @@
 @{
     ViewData["Title"] = "Inicio";
-    var roles = string.Join(", ", User.FindAll(ClaimTypes.Role).Select(c => c.Value));
+    var roles = string.Join(", ", User.FindAll(ClaimTypes.Role).Select(c => Roles.NombreVisible(c.Value)));
 }
 
 <h1 class="h3">Bienvenido a MediCore</h1>
@@ -9,6 +9,7 @@
 </p>
 
 <div class="alert alert-info" role="alert">
-    La base del sistema ya está lista: inicio de sesión, roles y autorización.
-    Los módulos (pacientes, agenda, hospitalización, farmacia y dashboard) se irán habilitando por etapas.
+    Ya están disponibles el inicio de sesión, los roles, la gestión de usuarios y el catálogo de especialidades.
+    Los demás módulos (médicos, pacientes, agenda, hospitalización, farmacia y dashboard) se irán habilitando por etapas.
+    El menú superior muestra solo lo que tu rol puede usar.
 </div>

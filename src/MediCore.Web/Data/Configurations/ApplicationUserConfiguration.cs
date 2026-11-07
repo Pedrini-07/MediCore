@@ -6,9 +6,11 @@ namespace MediCore.Web.Data.Configurations;
 
 public class ApplicationUserConfiguration : IEntityTypeConfiguration<ApplicationUser>
 {
+    public const int LongitudMaximaNombreCompleto = 150;
+
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
         // RNF-04: los campos obligatorios y sus longitudes se definen con precisión.
-        builder.Property(u => u.NombreCompleto).IsRequired().HasMaxLength(150);
+        builder.Property(u => u.NombreCompleto).IsRequired().HasMaxLength(LongitudMaximaNombreCompleto);
     }
 }

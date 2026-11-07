@@ -1,5 +1,9 @@
 @{
-    var roles = string.Join(", ", User.FindAll(ClaimTypes.Role).Select(c => c.Value));
+    var roles = string.Join(", ", User.FindAll(ClaimTypes.Role).Select(c => Roles.NombreVisible(c.Value)));
+
+    // Qué enlaces del menú ve cada persona. Ocultar un enlace NO protege nada: cada controlador valida el rol por su cuenta.
+    var esAdministrador = User.IsInRole(Roles.Administrador);
+    var veEspecialidades = User.IsInRole(Roles.Administrador) || User.IsInRole(Roles.Recepcion) || User.IsInRole(Roles.Medico);
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -26,8 +30,21 @@
                     </button>
 
                     <div class="collapse navbar-collapse" id="menuPrincipal">
-                        @* Aquí irán los enlaces de cada módulo, visibles según el rol, a medida que se desarrollen. *@
-                        <ul class="navbar-nav me-auto"></ul>
+                        @* Los enlaces de cada módulo se agregan aquí a medida que se desarrollan, visibles según el rol. *@
+                        <ul class="navbar-nav me-auto">
+                            @if (esAdministrador)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Usuarios" asp-action="Index">Usuarios</a>
+                                </li>
+                            }
+                            @if (veEspecialidades)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Especialidades" asp-action="Index">Especialidades</a>
+                                </li>
+                            }
+                        </ul>
 
                         <span class="navbar-text me-md-3 small">
                             @User.Identity!.Name
@@ -44,6 +61,22 @@
     </header>
 
     <main class="container py-4 flex-grow-1">
+        @* Avisos de una sola vez: los controladores los dejan en TempData antes de redirigir. *@
+        @if (TempData["Mensaje"] is string avisoExito)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @avisoExito
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Descartar aviso"></button>
+            </div>
+        }
+        @if (TempData["Error"] is string avisoError)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @avisoError
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Descartar aviso"></button>
+            </div>
+        }
+
         @RenderBody()
     </main>
 

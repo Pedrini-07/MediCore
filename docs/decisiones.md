@@ -1,6 +1,6 @@
 # Registro de decisiones
 
-Última actualización: 6 de noviembre de 2026 (Etapa 0).
+Última actualización: 6 de noviembre de 2026 (Etapa 0 terminada; Etapa 1, entrega 1A).
 Fuente de requisitos: *MediCore – Documento de análisis*. Este registro anota **cómo** se decidió lo que el documento deja abierto.
 Cualquier decisión puede revertirse; se documenta aquí para no volver a discutirla.
 
@@ -31,6 +31,13 @@ Cualquier decisión puede revertirse; se documenta aquí para no volver a discut
 | T-14 | Alertas de caducidad con un servicio en segundo plano (`BackgroundService`) | La caducidad depende del tiempo y nadie "dispara" el evento | Calcular solo al abrir una pantalla |
 | T-15 | Solución en formato `.slnx` | Formato por defecto del SDK de .NET 10 | `.sln` clásico |
 | T-16 | Paquetes `Microsoft.*` con versión flotante `10.0.*` | Toman el último parche de seguridad de .NET 10 | Versión fija (puede traer avisos de vulnerabilidades) |
+| T-17 | `System.Security.Cryptography.Pkcs` 10.0.13 como referencia directa | Un paquete indirecto trae la 9.0.11, con dos vulnerabilidades de denegación de servicio (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7) corregidas en la 10.0.13. Se detectó en la primera compilación (avisos NU1902/NU1903) | Ignorar los avisos |
+| T-18 | Los servicios devuelven un `Resultado` (`Ok` / `Falla("mensaje")`) cuando una regla de negocio no se cumple | El mensaje llega tal cual a la pantalla y no se usan excepciones para situaciones normales (correo repetido, nombre vacío). Las excepciones quedan para errores inesperados | Lanzar excepciones de negocio y atraparlas en el controlador |
+| T-19 | Listados paginados de 10 en 10 con `Paginado<T>` y `PaginarAsync` | RNF-06; una sola implementación para todos los módulos. Una página fuera de rango se ajusta a la primera o la última | Paginar a mano en cada módulo |
+| T-20 | Mensajes de Identity en español (`EspanolIdentityErrorDescriber`) | Toda la interfaz está en español; se conserva el código original de cada error | Dejar los mensajes en inglés |
+| T-21 | La sesión se revalida en **cada petición** (`SecurityStampValidatorOptions.ValidationInterval = 0`) | Desactivar a un usuario, o cambiarle el rol, surte efecto de inmediato. Por defecto tardaría hasta 30 minutos. Costo: una consulta extra por petición, aceptable para este tamaño | Dejar el intervalo por defecto |
+| T-22 | `SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true` | Sin esto MVC vuelve obligatorio, con mensaje en inglés, cualquier texto no nulo. Cada ViewModel declara con `[Required]` lo que es obligatorio y su mensaje en español | Dejar el comportamiento por defecto |
+| T-23 | Autorización por **acción** (`[Authorize(Roles = ...)]`) cuando un controlador mezcla niveles de permiso; a nivel de clase si todo es del mismo rol. Una prueba por reflexión exige que toda acción declare sus roles | Varios `[Authorize]` se suman (se exigen todos), así que un atributo de administrador en la clase no se puede "ampliar" en una acción de consulta. La prueba evita olvidos | Revisar a mano cada controlador nuevo |
 
 ## 3. Matriz de permisos (RN-07)
 
@@ -66,6 +73,15 @@ Decisiones propias (el documento no las define): el Administrador consulta Pacie
 - Notificación duplicada = misma clave para el mismo usuario mientras exista una sin leer.
 - Se audita: usuarios y roles, bajas, citas (crear, cancelar, reprogramar), consultas, ingresos y egresos,
   movimientos de inventario e intentos fallidos de login.
+- Usuarios (RF-03): el administrador define la contraseña inicial y se la entrega a la persona; en la V1 no hay cambio ni
+  restablecimiento de contraseña (si sobra tiempo: "Cambiar mi contraseña"). El correo es el nombre de usuario y no se puede cambiar.
+- Cada usuario tiene **un solo rol**. Se puede cambiar el rol de otra persona, pero **nadie puede cambiar su propio rol ni
+  desactivar su propia cuenta**: así siempre queda al menos un administrador activo. (Desde la entrega 1B tampoco se podrá
+  cambiar el rol de un usuario vinculado a un médico.)
+- Desactivar a un usuario le cierra la sesión que tuviera abierta (T-21) y le impide volver a entrar; reactivarlo no borra nada.
+- Especialidades (RF-06): el nombre es único sin distinguir mayúsculas y se limpian los espacios sobrantes; se dan de baja con
+  `Activa = false` (no se borran). Desde la entrega 1B no se podrá desactivar una especialidad con médicos activos.
+- Se audita: usuarios (alta, cambio de rol, activación y desactivación) y baja o reactivación de especialidades.
 - Pacientes: nombre, apellidos, fecha de nacimiento y teléfono obligatorios; correo opcional.
 - Médico ↔ usuario: vínculo obligatorio y único.
 - Reportes (RF-33): en pantalla con filtros y exportación CSV, a la espera de la estructura del profesor.
@@ -90,7 +106,12 @@ RF-13 notificar cambios de cita, RF-15 diagnósticos, bandeja de notificaciones 
 
 ## 7. Deuda técnica conocida
 
-- **Desactivar un usuario** (Etapa 1) debe además invalidar su sesión activa (actualizar el *security stamp*); hoy el bloqueo se aplica al iniciar sesión.
+- Quitar la referencia directa a `System.Security.Cryptography.Pkcs` (T-17) cuando el paquete que la trae indirectamente ya pida una versión corregida. Se revisa con `dotnet list package --vulnerable --include-transitive`.
+- Sin función para cambiar o restablecer contraseñas en la V1 (ver sección 4). Si se agrega, debe actualizar el *security stamp*.
+- Las pantallas validan solo en el servidor (no se incluyó la biblioteca de validación en el navegador, para no sumar dependencias locales).
+  Si sobra tiempo se puede agregar `jquery-validation`.
+- Dos administradores que creen el mismo correo, o que se desactiven mutuamente, en el mismo instante: la base de datos lo
+  impide con el índice único, pero lanzaría un error en lugar de un mensaje claro. Probabilidad despreciable para el prototipo.
 - Dos procesos creando la misma notificación en el mismo instante: el índice único lo impide pero lanzaría un error de base de datos. Se trata en la etapa de alertas.
 - Endurecimiento previo a la demo: cabeceras de seguridad HTTP, revisión de mensajes de error y de dependencias.
 - Auditar también los inicios de sesión exitosos y los cierres de sesión no está definido en el documento; hoy solo se registran los fallidos.

@@ -23,4 +23,17 @@ public static class Roles
         Farmacia,
         Direccion,
     ];
+
+    /// <summary>
+    /// Nombre para mostrar en pantalla (con acentos). El nombre guardado en la base de datos no cambia;
+    /// esto solo afecta a lo que ve la persona.
+    /// </summary>
+    public static string NombreVisible(string rol) => rol switch
+    {
+        Recepcion => "Recepción",
+        Medico => "Médico",
+        Enfermeria => "Enfermería",
+        Direccion => "Dirección",
+        _ => rol,
+    };
 }

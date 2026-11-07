@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 {
     public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+    public DbSet<Especialidad> Especialidades => Set<Especialidad>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,8 +1,11 @@
+using MediCore.Web.Authorization;
 using MediCore.Web.Data;
 using MediCore.Web.Data.Seed;
 using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Auditoria;
+using MediCore.Web.Services.Catalogos;
 using MediCore.Web.Services.Notificaciones;
+using MediCore.Web.Services.Usuarios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +44,8 @@ builder.Services
         opciones.Lockout.MaxFailedAccessAttempts = 5;
         opciones.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     })
-    .AddEntityFrameworkStores<AppDbContext>();
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddErrorDescriber<EspanolIdentityErrorDescriber>(); // mensajes de Identity en español
 
 builder.Services.ConfigureApplicationCookie(opciones =>
 {
@@ -52,6 +56,12 @@ builder.Services.ConfigureApplicationCookie(opciones =>
     opciones.SlidingExpiration = true;
 });
 
+// Con intervalo cero, en cada petición se revisa que la sesión siga siendo válida. Así, al desactivar a un
+// usuario (o al cambiarle el rol) el efecto es inmediato y no hasta 30 minutos después, que es lo normal.
+// Cuesta una consulta extra por petición: para un hospital pequeño y un prototipo es un precio razonable.
+builder.Services.Configure<SecurityStampValidatorOptions>(opciones =>
+    opciones.ValidationInterval = TimeSpan.Zero);
+
 // ---------------------------------------------------------------------------------------------
 // Autorización "cerrada por defecto" (RNF-02, RN-07)
 // Cualquier ruta exige haber iniciado sesión, salvo las marcadas con [AllowAnonymous].
@@ -60,7 +70,12 @@ builder.Services.ConfigureApplicationCookie(opciones =>
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(opciones =>
+{
+    // Por defecto MVC vuelve obligatorio, con un mensaje en inglés, cualquier texto que no admita nulos.
+    // Aquí cada ViewModel declara lo que es obligatorio con [Required] y su mensaje en español.
+    opciones.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+});
 
 // ---------------------------------------------------------------------------------------------
 // Servicios propios
@@ -69,6 +84,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<INotificacionService, NotificacionService>();
+builder.Services.AddScoped<IEspecialidadService, EspecialidadService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 
 var app = builder.Build();
 

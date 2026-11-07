@@ -1,0 +1,50 @@
+@model CrearUsuarioViewModel
+@{
+    ViewData["Title"] = "Nuevo usuario";
+}
+
+<h1 class="h3 mb-3">Nuevo usuario</h1>
+
+<div class="row">
+    <div class="col-12 col-md-9 col-lg-6">
+        <partial name="_ErroresDelFormulario" />
+
+        <form asp-action="Create" method="post" novalidate>
+            <div class="mb-3">
+                <label asp-for="NombreCompleto" class="form-label"></label>
+                <input asp-for="NombreCompleto" class="form-control" maxlength="150" autofocus />
+                <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Correo" class="form-label"></label>
+                <input asp-for="Correo" class="form-control" maxlength="256" autocomplete="off" />
+                <span asp-validation-for="Correo" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Rol" class="form-label"></label>
+                <select asp-for="Rol" asp-items="OpcionesDeRol.Todas()" class="form-select">
+                    <option value="">Selecciona un rol</option>
+                </select>
+                <span asp-validation-for="Rol" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Contrasena" class="form-label"></label>
+                <input asp-for="Contrasena" class="form-control" maxlength="128" autocomplete="new-password" />
+                <div class="form-text">Mínimo 8 caracteres, con mayúscula, minúscula y número.</div>
+                <span asp-validation-for="Contrasena" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ConfirmarContrasena" class="form-label"></label>
+                <input asp-for="ConfirmarContrasena" class="form-control" maxlength="128" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmarContrasena" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Crear usuario</button>
+            <a class="btn btn-link" asp-action="Index">Cancelar</a>
+        </form>
+    </div>
+</div>
