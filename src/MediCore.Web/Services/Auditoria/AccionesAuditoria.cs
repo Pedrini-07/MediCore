@@ -7,4 +7,14 @@ namespace MediCore.Web.Services.Auditoria;
 public static class AccionesAuditoria
 {
     public const string LoginFallido = "LOGIN_FALLIDO";
+
+    // Usuarios y roles (RF-03)
+    public const string UsuarioCreado = "USUARIO_CREADO";
+    public const string UsuarioRolCambiado = "USUARIO_ROL_CAMBIADO";
+    public const string UsuarioActivado = "USUARIO_ACTIVADO";
+    public const string UsuarioDesactivado = "USUARIO_DESACTIVADO";
+
+    // Catálogo de especialidades (RF-06): se auditan las bajas y reactivaciones
+    public const string EspecialidadActivada = "ESPECIALIDAD_ACTIVADA";
+    public const string EspecialidadDesactivada = "ESPECIALIDAD_DESACTIVADA";
 }

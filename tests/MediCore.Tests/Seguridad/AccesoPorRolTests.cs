@@ -1,0 +1,96 @@
+using System.Net;
+using MediCore.Tests.Helpers;
+using MediCore.Web.Authorization;
+
+namespace MediCore.Tests.Seguridad;
+
+/// <summary>
+/// RN-07 / RF-02: cada rol solo entra a las pantallas que le corresponden según la matriz de permisos
+/// (docs/decisiones.md, sección 3). El servidor es quien decide: ocultar un enlace en el menú no cuenta.
+/// A medida que se agreguen módulos, se agregan aquí sus rutas.
+/// </summary>
+public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
+{
+    private static readonly string[] TodasLasRutas =
+        ["/Usuarios", "/Usuarios/Create", "/Especialidades", "/Especialidades/Create"];
+
+    private static readonly Dictionary<string, string[]> RutasPermitidas = new()
+    {
+        [Roles.Administrador] = ["/Usuarios", "/Usuarios/Create", "/Especialidades", "/Especialidades/Create"],
+        [Roles.Recepcion] = ["/Especialidades"],
+        [Roles.Medico] = ["/Especialidades"],
+        [Roles.Enfermeria] = [],
+        [Roles.Farmacia] = [],
+        [Roles.Direccion] = [],
+    };
+
+    private static bool EsAccesoDenegado(HttpResponseMessage respuesta) =>
+        respuesta.StatusCode == HttpStatusCode.Redirect
+        && respuesta.Headers.Location!.OriginalString.Contains("/Account/AccessDenied");
+
+    [Fact]
+    public void La_tabla_de_esta_prueba_cubre_los_seis_roles()
+    {
+        // Si se agrega un rol nuevo y se olvida aquí, esta prueba lo avisa.
+        Assert.Equal(Roles.Todos.OrderBy(r => r).ToArray(), RutasPermitidas.Keys.OrderBy(r => r).ToArray());
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Cada_rol_entra_solo_a_las_pantallas_que_le_corresponden(string rol)
+    {
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        foreach (var ruta in TodasLasRutas)
+        {
+            var respuesta = await cliente.GetAsync(ruta);
+
+            if (RutasPermitidas[rol].Contains(ruta))
+            {
+                Assert.True(
+                    respuesta.StatusCode == HttpStatusCode.OK,
+                    $"{rol} debería poder abrir {ruta}, pero recibió {(int)respuesta.StatusCode}.");
+            }
+            else
+            {
+                Assert.True(
+                    EsAccesoDenegado(respuesta),
+                    $"{rol} no debería poder abrir {ruta}, pero recibió {(int)respuesta.StatusCode}.");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Direccion)]
+    public async Task Los_roles_sin_permiso_tampoco_pueden_enviar_formularios_que_modifican_datos(string rol)
+    {
+        // Un POST directo (sin pasar por las pantallas) también debe ser rechazado. La autorización se revisa antes
+        // que el token antifalsificación, por eso basta con un formulario vacío.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        var rutasDeEscritura = new[]
+        {
+            "/Usuarios/Create",
+            "/Usuarios/CambiarEstado",
+            "/Especialidades/Create",
+            "/Especialidades/Edit",
+            "/Especialidades/CambiarEstado",
+        };
+
+        foreach (var ruta in rutasDeEscritura)
+        {
+            var respuesta = await cliente.PostAsync(ruta, new FormUrlEncodedContent([]));
+
+            Assert.True(EsAccesoDenegado(respuesta), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)respuesta.StatusCode}.");
+        }
+    }
+}

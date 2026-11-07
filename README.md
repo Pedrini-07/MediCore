@@ -37,14 +37,15 @@ Todos los comandos se ejecutan desde la carpeta raíz del repositorio.
 
 3. **Compilar:** `dotnet build`
 
-4. **Migraciones.** La carpeta `src/MediCore.Web/Data/Migrations` se versiona en el repositorio. Si todavía no existe
-   (primera etapa del proyecto), créala con:
+4. **Migraciones.** La carpeta `src/MediCore.Web/Data/Migrations` se versiona en el repositorio, así que al clonar el proyecto
+   ya están todas. No hace falta "actualizar la base de datos" a mano: la aplicación aplica las migraciones pendientes al arrancar.
+
+   Solo cuando **cambia el modelo** (una entidad o su configuración nueva) hay que crear una migración **antes de ejecutar la
+   aplicación o las pruebas**; si no, EF avisa de que el modelo tiene "cambios pendientes" y se niega a continuar:
 
    ```
-   dotnet ef migrations add CrearBaseInicial --project src/MediCore.Web --output-dir Data/Migrations
+   dotnet ef migrations add <NombreDeLaMigracion> --project src/MediCore.Web --output-dir Data/Migrations
    ```
-
-   No hace falta "actualizar la base de datos" a mano: la aplicación aplica las migraciones pendientes al arrancar.
 
 5. **Ejecutar:** `dotnet run --project src/MediCore.Web --launch-profile https`
    Entra con `admin@medicore.local` y la contraseña del paso 1.
@@ -88,8 +89,11 @@ tests/MediCore.Tests/  pruebas xUnit
 
 | Etapa | Estado |
 |---|---|
-| 0. Fundación (Identity, roles, login, layout, auditoría y notificaciones base) | En verificación |
-| 1. Catálogos y personas | Pendiente |
+| 0. Fundación (Identity, roles, login, layout, auditoría y notificaciones base) | Terminada |
+| 1. Catálogos y personas | En curso |
+| &nbsp;&nbsp;1A. Usuarios (RF-03) y especialidades (RF-06) | En verificación |
+| &nbsp;&nbsp;1B. Médicos (RF-05) y horarios (RF-07) | Pendiente |
+| &nbsp;&nbsp;1C. Pacientes (RF-04) | Pendiente |
 | 2. Agenda | Pendiente |
 | 3. Consultas | Pendiente |
 | 4. Hospitalización | Pendiente |

@@ -1,0 +1,22 @@
+@model PaginacionViewModel
+@{
+    // Conserva los filtros de la búsqueda (por ejemplo "busqueda") y solo cambia el número de página.
+    Dictionary<string, string> RutaDePagina(int pagina) =>
+        new(Model.Filtros) { ["pagina"] = pagina.ToString() };
+}
+
+<nav aria-label="Paginación" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="text-muted small">Total: @Model.Total · Página @Model.Pagina de @Model.TotalPaginas</span>
+
+    @if (Model.TotalPaginas > 1)
+    {
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Pagina <= 1 ? "disabled" : "")">
+                <a class="page-link" asp-action="@Model.Accion" asp-all-route-data="RutaDePagina(Model.Pagina - 1)">Anterior</a>
+            </li>
+            <li class="page-item @(Model.Pagina >= Model.TotalPaginas ? "disabled" : "")">
+                <a class="page-link" asp-action="@Model.Accion" asp-all-route-data="RutaDePagina(Model.Pagina + 1)">Siguiente</a>
+            </li>
+        </ul>
+    }
+</nav>

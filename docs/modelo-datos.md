@@ -35,7 +35,7 @@ erDiagram
 | **AspNetRoles** (Identity) | ✅ | Name | Seis roles sembrados al arrancar |
 | **Auditoria** | ✅ | Id, UsuarioId?, Accion, Entidad, EntidadId?, Fecha, Detalle? | PK Id (bigint). FK UsuarioId → AspNetUsers (Restrict). Índices: Fecha; (Entidad, EntidadId) |
 | **Notificaciones** | ✅ | Id, UsuarioDestinoId, Tipo, Mensaje, Fecha, Leida, ClaveDeduplicacion?, EntidadTipo?, EntidadId? | PK Id (bigint). FK UsuarioDestinoId → AspNetUsers. **Índice único filtrado** (UsuarioDestinoId, ClaveDeduplicacion) donde `Leida = 0` y clave no nula (RN-06) |
-| **Especialidades** | ⏳ | Id, Nombre, Activa | Nombre único |
+| **Especialidades** | ✅ | Id, Nombre (máx. 100), Activa | PK Id. Índice único en Nombre (RF-06). Baja lógica con `Activa` |
 | **Medicos** | ⏳ | Id, UsuarioId, EspecialidadId, Activo | UsuarioId único (1 usuario = 1 médico). FK a Especialidades |
 | **HorariosMedico** | ⏳ | Id, MedicoId, DiaSemana, HoraInicio, HoraFin | FK a Medicos. CHECK HoraFin > HoraInicio. Varios bloques por día permitidos |
 | **Pacientes** | ⏳ | Id, Nombre, Apellidos, FechaNacimiento, Telefono, Correo?, Activo | Baja lógica |
@@ -69,5 +69,7 @@ erDiagram
 | RN-03 Una cama, una hospitalización activa | Ingreso y egreso en transacción | Índice único filtrado | ⏳ Etapa 4 |
 | RN-04 / RN-05 Stock por lote, no negativo, sin lotes vencidos | InventarioService | CHECK Cantidad ≠ 0 | ⏳ Etapa 5 |
 | RN-06 Notificaciones sin duplicados | NotificacionService | Índice único filtrado | ✅ Etapa 0 |
-| RN-07 Permisos por rol | Política global + `[Authorize]` | — | ✅ Etapa 0 (anónimos); roles en cada módulo |
-| RN-08 Auditoría de acciones críticas | AuditService | — | ✅ Etapa 0 (servicio y login fallido) |
+| RN-07 Permisos por rol | Política global + `[Authorize(Roles)]` por acción | — | ✅ Anónimos (Etapa 0); ✅ Usuarios y Especialidades por rol; guardián por reflexión (1A). Los demás módulos se suman al crearse |
+| RN-08 Auditoría de acciones críticas | AuditService | — | ✅ Etapa 0 (servicio y login fallido); ✅ 1A (usuarios y bajas de especialidades) |
+| Especialidad: nombre único | EspecialidadService (revisa antes de guardar) | Índice único en `Nombre` | ✅ 1A |
+| Un solo administrador no puede quedarse sin acceso | UsuarioService (no desactivarse ni cambiarse el rol) | — | ✅ 1A |

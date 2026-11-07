@@ -1,0 +1,11 @@
+@* Muestra los errores que no pertenecen a un campo concreto (por ejemplo "Ya existe una especialidad con ese nombre."). *@
+@{
+    var errores = ViewData.ModelState.TryGetValue(string.Empty, out var entrada) ? entrada.Errors : null;
+}
+@if (errores is { Count: > 0 })
+{
+    foreach (var error in errores)
+    {
+        <div class="alert alert-danger" role="alert">@error.ErrorMessage</div>
+    }
+}

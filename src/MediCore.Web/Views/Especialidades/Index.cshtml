@@ -1,0 +1,119 @@
+@model ListaEspecialidadesViewModel
+@{
+    ViewData["Title"] = "Especialidades";
+    var esAdministrador = User.IsInRole(Roles.Administrador);
+
+    var filtros = new Dictionary<string, string>();
+    if (!string.IsNullOrWhiteSpace(Model.Busqueda))
+    {
+        filtros["busqueda"] = Model.Busqueda;
+    }
+    if (Model.IncluirInactivas)
+    {
+        filtros["incluirInactivas"] = "true";
+    }
+
+    var paginacion = new PaginacionViewModel(
+        Model.Resultados.Pagina, Model.Resultados.TotalPaginas, Model.Resultados.Total, "Index", filtros);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Especialidades</h1>
+    @if (esAdministrador)
+    {
+        <a class="btn btn-primary" asp-action="Create">Nueva especialidad</a>
+    }
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 align-items-center mb-3">
+    <div class="col-12 col-md-6 col-lg-4">
+        <input type="search" name="busqueda" value="@Model.Busqueda" maxlength="100" class="form-control"
+               placeholder="Buscar por nombre" aria-label="Buscar especialidades" />
+    </div>
+    <div class="col-auto">
+        <div class="form-check">
+            @if (Model.IncluirInactivas)
+            {
+                <input class="form-check-input" type="checkbox" id="incluirInactivas" name="incluirInactivas" value="true" checked />
+            }
+            else
+            {
+                <input class="form-check-input" type="checkbox" id="incluirInactivas" name="incluirInactivas" value="true" />
+            }
+            <label class="form-check-label" for="incluirInactivas">Incluir inactivas</label>
+        </div>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary">Buscar</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Busqueda) || Model.IncluirInactivas)
+        {
+            <a class="btn btn-link" asp-action="Index">Limpiar</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Resultados.Elementos.Any())
+{
+    <p class="text-muted">No hay especialidades que coincidan con la búsqueda.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Estado</th>
+                    @if (esAdministrador)
+                    {
+                        <th class="text-end">Acciones</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var especialidad in Model.Resultados.Elementos)
+                {
+                    <tr>
+                        <td>@especialidad.Nombre</td>
+                        <td>
+                            @if (especialidad.Activa)
+                            {
+                                <span class="badge text-bg-success">Activa</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-secondary">Inactiva</span>
+                            }
+                        </td>
+                        @if (esAdministrador)
+                        {
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@especialidad.Id">Editar</a>
+
+                                @if (especialidad.Activa)
+                                {
+                                    <form asp-action="CambiarEstado" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Desactivar esta especialidad?');">
+                                        <input type="hidden" name="id" value="@especialidad.Id" />
+                                        <input type="hidden" name="activa" value="false" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Desactivar</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="CambiarEstado" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@especialidad.Id" />
+                                        <input type="hidden" name="activa" value="true" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Activar</button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<partial name="_Paginacion" model="paginacion" />

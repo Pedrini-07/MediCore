@@ -1,0 +1,11 @@
+namespace MediCore.Web.Authorization;
+
+/// <summary>
+/// Combinaciones de roles que se repiten en varios controladores. Siguen la matriz de permisos de docs/decisiones.md (sección 3).
+/// Se usan igual que un rol suelto: [Authorize(Roles = GruposDeRoles.ConsultaPersonalMedico)].
+/// </summary>
+public static class GruposDeRoles
+{
+    /// <summary>Quién puede consultar médicos, especialidades y horarios (el Administrador además los gestiona).</summary>
+    public const string ConsultaPersonalMedico = Roles.Administrador + "," + Roles.Recepcion + "," + Roles.Medico;
+}

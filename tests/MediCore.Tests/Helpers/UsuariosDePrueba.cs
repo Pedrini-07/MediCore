@@ -1,8 +1,9 @@
-using System.Text.RegularExpressions;
+using System.Net;
 using MediCore.Web.Authorization;
 using MediCore.Web.Data.Seed;
 using MediCore.Web.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MediCore.Tests.Helpers;
@@ -55,26 +56,37 @@ public static class UsuariosDePrueba
     }
 
     /// <summary>
+    /// Cliente HTTP que NO sigue las redirecciones: así las pruebas pueden ver la redirección en sí
+    /// (por ejemplo "te mando al login" o "acceso denegado") en lugar de la página a la que lleva.
+    /// </summary>
+    public static HttpClient CrearCliente(MediCoreFactory fabrica) =>
+        fabrica.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+    /// <summary>
     /// Hace lo mismo que un navegador: pide la página de login, toma el token antifalsificación del formulario
     /// y envía el formulario. El cliente debe conservar las cookies (es lo normal en los clientes de la fábrica).
     /// </summary>
-    public static async Task<HttpResponseMessage> IniciarSesionAsync(HttpClient cliente, string correo, string contrasena)
-    {
-        var html = await cliente.GetStringAsync("/Account/Login");
-
-        var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
-        if (!token.Success)
-        {
-            throw new InvalidOperationException("No se encontró el token antifalsificación en la página de login.");
-        }
-
-        var formulario = new FormUrlEncodedContent(new Dictionary<string, string>
+    public static Task<HttpResponseMessage> IniciarSesionAsync(HttpClient cliente, string correo, string contrasena) =>
+        FormulariosHttp.EnviarAsync(cliente, "/Account/Login", "/Account/Login", new Dictionary<string, string>
         {
             ["Correo"] = correo,
             ["Contrasena"] = contrasena,
-            ["__RequestVerificationToken"] = token.Groups[1].Value,
         });
 
-        return await cliente.PostAsync("/Account/Login", formulario);
+    /// <summary>Crea un usuario con el rol indicado, inicia sesión con él y devuelve el cliente ya autenticado.</summary>
+    public static async Task<(HttpClient Cliente, ApplicationUser Usuario)> IniciarSesionComoAsync(
+        MediCoreFactory fabrica, string rol)
+    {
+        var correo = CorreoUnico();
+        var usuario = await CrearAsync(fabrica.Services, correo, rol);
+        var cliente = CrearCliente(fabrica);
+
+        var login = await IniciarSesionAsync(cliente, correo, ContrasenaValida);
+        if (login.StatusCode != HttpStatusCode.Redirect)
+        {
+            throw new InvalidOperationException($"No se pudo iniciar sesión como {rol} (respuesta {(int)login.StatusCode}).");
+        }
+
+        return (cliente, usuario);
     }
 }

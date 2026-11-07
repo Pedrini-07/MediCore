@@ -1,0 +1,25 @@
+@model EspecialidadFormViewModel
+@{
+    ViewData["Title"] = "Editar especialidad";
+}
+
+<h1 class="h3 mb-3">Editar especialidad</h1>
+
+<div class="row">
+    <div class="col-12 col-md-9 col-lg-6">
+        <partial name="_ErroresDelFormulario" />
+
+        <form asp-action="Edit" method="post" novalidate>
+            <input asp-for="Id" type="hidden" />
+
+            <div class="mb-3">
+                <label asp-for="Nombre" class="form-label"></label>
+                <input asp-for="Nombre" class="form-control" maxlength="100" autofocus />
+                <span asp-validation-for="Nombre" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            <a class="btn btn-link" asp-action="Index">Cancelar</a>
+        </form>
+    </div>
+</div>
