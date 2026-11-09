@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MediCore</title>
+    @* Mismos recursos locales que el diseño principal (RNF-10: la demo funciona sin internet). *@
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="pagina-login">
+        @* Línea de electrocardiograma: es el único adorno de la aplicación. Se dibuja una vez al cargar y queda quieta. *@
+        <svg class="latido" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d="M0 100 H430 L460 100 L478 58 L500 148 L526 20 L552 176 L574 100 H700 L724 86 L748 114 L772 100 H1000 L1030 100 L1048 64 L1070 140 L1096 30 L1122 168 L1144 100 H1440" />
+        </svg>
+
+        <div class="login-contenedor">
+            <main class="login-tarjeta">
+                <div class="login-marca">
+                    <span class="marca-icono" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>
+                    <span class="marca-nombre">MediCore</span>
+                </div>
+
+                @RenderBody()
+            </main>
+
+            <p class="login-nota">Prototipo académico con datos ficticios.</p>
+        </div>
+    </div>
+</body>
+</html>

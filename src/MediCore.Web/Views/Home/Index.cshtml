@@ -1,15 +1,62 @@
 @{
     ViewData["Title"] = "Inicio";
     var roles = string.Join(", ", User.FindAll(ClaimTypes.Role).Select(c => Roles.NombreVisible(c.Value)));
+
+    // Mismos criterios que el menú lateral. Ocultar un acceso NO protege nada: cada controlador valida el rol por su cuenta.
+    var esAdministrador = User.IsInRole(Roles.Administrador);
+    var veEspecialidadesYMedicos = esAdministrador || User.IsInRole(Roles.Recepcion) || User.IsInRole(Roles.Medico);
 }
 
-<h1 class="h3">Bienvenido a MediCore</h1>
-<p class="text-muted">
-    Sesión iniciada como <strong>@User.Identity!.Name</strong> (@roles).
-</p>
+<div class="encabezado-pagina">
+    <div>
+        <h1 class="h3">Bienvenido a MediCore</h1>
+        <p class="subtitulo">Sesión iniciada como <strong>@User.Identity!.Name</strong> (@roles).</p>
+    </div>
+</div>
 
-<div class="alert alert-info" role="alert">
-    Ya están disponibles el inicio de sesión, los roles, la gestión de usuarios y el catálogo de especialidades.
-    Los demás módulos (médicos, pacientes, agenda, hospitalización, farmacia y dashboard) se irán habilitando por etapas.
-    El menú superior muestra solo lo que tu rol puede usar.
+<div class="row g-3 mb-4">
+    @if (esAdministrador)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Usuarios" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-people"></i></span>
+                <span>
+                    <span class="acceso-titulo">Usuarios</span>
+                    <span class="acceso-detalle">Cuentas de acceso y rol de cada persona.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    }
+    @if (veEspecialidadesYMedicos)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Medicos" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-person-vcard"></i></span>
+                <span>
+                    <span class="acceso-titulo">Médicos</span>
+                    <span class="acceso-detalle">Sus especialidades y su horario semanal.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Especialidades" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
+                <span>
+                    <span class="acceso-titulo">Especialidades</span>
+                    <span class="acceso-detalle">Catálogo que se asigna a los médicos.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="alert alert-info d-flex align-items-start gap-2" role="note">
+    <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+    <div>
+        Los módulos de pacientes, agenda, hospitalización, farmacia y dashboard se irán habilitando por etapas.
+        El menú de la izquierda muestra solo lo que tu rol puede usar.
+    </div>
 </div>

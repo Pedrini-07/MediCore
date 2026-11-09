@@ -1,0 +1,63 @@
+@model CrearMedicoViewModel
+@{
+    ViewData["Title"] = "Registrar médico";
+    var sinUsuarios = !Model.UsuariosDisponibles.Any();
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Médicos</a>
+        <h1 class="h3">Registrar médico</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-8 col-xxl-6">
+        <partial name="_ErroresDelFormulario" />
+
+        @if (sinUsuarios)
+        {
+            <div class="alert alert-info d-flex align-items-start gap-2" role="alert">
+                <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                <div>
+                    No hay usuarios disponibles. Para registrar un médico primero crea su cuenta en
+                    <a asp-controller="Usuarios" asp-action="Create">Usuarios</a> con el rol Médico.
+                    Si la cuenta ya existe, es posible que el médico <strong>ya esté registrado</strong>, incluso dado de baja:
+                    búscalo en <a asp-action="Index" asp-route-incluirInactivos="true">Médicos con "Incluir dados de baja"</a>
+                    y edítalo o reactívalo ahí. Otra causa posible es que su cuenta esté desactivada.
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">
+                Solo aparecen usuarios activos con rol Médico que todavía no tienen perfil. Si no encuentras a alguien,
+                puede estar ya registrado (incluso dado de baja) en <a asp-action="Index">Médicos</a>.
+            </p>
+        }
+
+        <div class="panel">
+            <form asp-action="Create" method="post" novalidate>
+                <div class="mb-4">
+                    <label asp-for="UsuarioId" class="form-label"></label>
+                    <select asp-for="UsuarioId" asp-items="Model.OpcionesDeUsuarios()" class="form-select">
+                        <option value="">Selecciona un usuario</option>
+                    </select>
+                    <span asp-validation-for="UsuarioId" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Especialidades</label>
+                    <partial name="_SelectorEspecialidades" model="new SelectorEspecialidadesViewModel(Model.Especialidades, Model.EspecialidadIds)" />
+                    <span asp-validation-for="EspecialidadIds" class="text-danger small d-block mt-1"></span>
+                    <div class="form-text">Marca todas las que apliquen; debe tener al menos una.</div>
+                </div>
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Registrar médico</button>
+                    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

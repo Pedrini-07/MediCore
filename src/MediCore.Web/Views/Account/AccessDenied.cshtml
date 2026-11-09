@@ -2,6 +2,9 @@
     ViewData["Title"] = "Acceso denegado";
 }
 
-<h1 class="h3 text-danger">Acceso denegado</h1>
-<p>Tu rol no tiene permiso para usar esta función. Si crees que es un error, contacta al administrador.</p>
-<a class="btn btn-primary" asp-controller="Home" asp-action="Index">Volver al inicio</a>
+<div class="estado-pagina">
+    <span class="estado-pagina-icono estado-pagina-icono-alerta" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+    <h1 class="h3">Acceso denegado</h1>
+    <p>Tu rol no tiene permiso para usar esta función. Si crees que es un error, contacta al administrador.</p>
+    <a class="btn btn-primary" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door" aria-hidden="true"></i> Volver al inicio</a>
+</div>

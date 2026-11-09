@@ -1,0 +1,43 @@
+@model EditarMedicoViewModel
+@{
+    ViewData["Title"] = "Editar médico";
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Médicos</a>
+        <h1 class="h3">Editar médico</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-8 col-xxl-6">
+        <partial name="_ErroresDelFormulario" />
+
+        <div class="panel">
+            <form asp-action="Edit" method="post" novalidate>
+                <input asp-for="Id" type="hidden" />
+
+                <div class="mb-4">
+                    <label class="form-label">Médico</label>
+                    <input value="@Model.Nombre" class="form-control" disabled />
+                    <div class="form-text">@Model.Correo. El usuario vinculado no se puede cambiar.</div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Especialidades</label>
+                    <partial name="_SelectorEspecialidades" model="new SelectorEspecialidadesViewModel(Model.Especialidades, Model.EspecialidadIds)" />
+                    <span asp-validation-for="EspecialidadIds" class="text-danger small d-block mt-1"></span>
+                    <div class="form-text">
+                        Marca las que tiene y desmarca las que ya no. Debe quedar al menos una; si ya no atiende, dalo de baja desde la lista.
+                    </div>
+                </div>
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar cambios</button>
+                    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

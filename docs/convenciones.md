@@ -81,6 +81,20 @@ Cumple RNF-08 (mantenibilidad): las reglas de negocio viven en servicios reutili
 - Mensajes de commit en español, en presente, empezando con un verbo: `Agrega login con bloqueo por intentos fallidos`.
 - Nunca se suben secretos, contraseñas ni cadenas de conexión con credenciales.
 
+## Interfaz
+
+- **Estructura.** `_Layout` (menú lateral, avisos de `TempData` y pie) para las pantallas con sesión; `_LayoutLogin` solo para el inicio de sesión.
+  Un módulo nuevo agrega un `<li>` al menú de `_Layout`, con su icono y visible solo para los roles que lo usan (ocultar el enlace no protege nada).
+- **Estilos.** Todo en `wwwroot/css/site.css`. Los colores y las medidas son variables CSS (`--mc-*`) al inicio del archivo; no se usan estilos
+  en línea ni colores sueltos. Las piezas que se repiten tienen clase propia: `encabezado-pagina`, `filtros`, `panel`, `acciones-formulario`,
+  `acciones-fila`, `vacio`, `enlace-volver`, `dia-horario*`, `acceso*`.
+- **Iconos.** `<i class="bi bi-nombre" aria-hidden="true"></i>` seguido del texto. Un botón siempre lleva texto visible; el icono solo acompaña.
+- **Estados.** Insignias suaves (`badge text-bg-success`, `-secondary`, `-warning`...): el estado nunca depende solo del color (llevan punto y texto).
+- **Accesibilidad mínima.** Foco visible, enlace "Saltar al contenido", `aria-current` en el menú, texto con contraste suficiente
+  y animaciones desactivadas si la persona lo pide (`prefers-reduced-motion`).
+- **Las pruebas HTTP dependen de algo de marcado**: la celda `<td>{correo}</td>`, la insignia `<span class="badge text-bg-success">Activo</span>`,
+  las casillas `name="EspecialidadIds" id="especialidad-N"` y ciertos textos. Al rediseñar una vista hay que conservarlos o actualizar la prueba.
+
 ## Sin internet (RNF-10)
 
-- Bootstrap y Chart.js se sirven desde `wwwroot/lib`. **No** se usan CDN, fuentes web ni iconos remotos.
+- Bootstrap, Bootstrap Icons, la tipografía (Atkinson Hyperlegible Next) y, más adelante, Chart.js se sirven desde `wwwroot/lib`. **No** se usan CDN, fuentes web ni iconos remotos. La prueba `RecursosLocalesTests` falla si una página o una hoja de estilos apunta a una dirección externa o a un archivo que no existe.

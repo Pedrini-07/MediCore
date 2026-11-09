@@ -4,6 +4,7 @@ using MediCore.Web.Data.Seed;
 using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Auditoria;
 using MediCore.Web.Services.Catalogos;
+using MediCore.Web.Services.Medicos;
 using MediCore.Web.Services.Notificaciones;
 using MediCore.Web.Services.Usuarios;
 using Microsoft.AspNetCore.Authorization;
@@ -86,6 +87,8 @@ builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<INotificacionService, NotificacionService>();
 builder.Services.AddScoped<IEspecialidadService, EspecialidadService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<IMedicoService, MedicoService>();
+builder.Services.AddScoped<IHorarioMedicoService, HorarioMedicoService>();
 
 var app = builder.Build();
 

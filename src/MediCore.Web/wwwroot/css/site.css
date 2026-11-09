@@ -1,9 +1,740 @@
-/* Estilos propios de MediCore. Bootstrap aporta casi todo; aquí solo van los ajustes puntuales. */
+/* =====================================================================================================================
+   MediCore - estilos propios
+   Bootstrap aporta la base (rejilla, formularios, botones); aquí van los ajustes de identidad y de comodidad visual.
+
+   Criterios de diseño (ver docs/decisiones.md, T-28):
+   - Pensado para personal que pasa horas frente a la pantalla: mucho contraste de texto, tamaños generosos,
+     controles altos y espacio entre elementos.
+   - Una sola tipografía, Atkinson Hyperlegible Next, diseñada para distinguir bien cada letra (I / l / 1, O / 0).
+     Va en peso 450 para el texto y 700-800 para títulos, etiquetas y botones.
+   - Color: petróleo como color principal y menta solo como acento. Los estados (activo, de baja...) usan tonos suaves.
+   - Estructura con bordes de 1px en lugar de sombras; la única sombra es la de la tarjeta del login.
+   - Todo es local (iconos y fuente en wwwroot/lib) para que funcione sin internet (RNF-10).
+   ===================================================================================================================== */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../lib/atkinson/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   1. Variables (la paleta y las medidas viven aquí; cambiar un valor cambia toda la aplicación)
+   --------------------------------------------------------------------------------------------------------------------- */
+:root {
+  --mc-petroleo: #0b4f5c;
+  --mc-petroleo-oscuro: #083f4a;
+  --mc-petroleo-suave: #e3f0f3;   /* fondo del elemento activo y de los iconos */
+  --mc-menta: #2fb39a;            /* acento: solo detalles pequeños */
+  --mc-pulso: #e5484d;            /* acento del latido del login */
+  --mc-tinta: #12262f;            /* texto principal */
+  --mc-tinta-suave: #4a5f69;      /* texto secundario (contraste 6.8:1 sobre blanco) */
+  --mc-lienzo: #f2f5f7;           /* fondo de la página */
+  --mc-superficie: #ffffff;
+  --mc-linea: #dce4e8;
+  --mc-linea-fuerte: #c3d0d6;
+
+  --mc-radio-control: 10px;
+  --mc-radio-tarjeta: 14px;
+  --mc-ancho-menu: 15.5rem;
+
+  /* Variables de Bootstrap: al cambiarlas, sus componentes toman nuestra identidad sin tocar sus clases. */
+  --bs-body-font-family: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --bs-body-font-weight: 450;
+  --bs-body-line-height: 1.55;
+  --bs-body-color: var(--mc-tinta);
+  --bs-body-bg: var(--mc-lienzo);
+  --bs-secondary-color: var(--mc-tinta-suave);
+  --bs-border-color: var(--mc-linea);
+  --bs-border-radius: var(--mc-radio-control);
+  --bs-link-color: var(--mc-petroleo);
+  --bs-link-color-rgb: 11, 79, 92;
+  --bs-link-hover-color: var(--mc-petroleo-oscuro);
+  --bs-link-hover-color-rgb: 8, 63, 74;
+  --bs-primary: var(--mc-petroleo);
+  --bs-primary-rgb: 11, 79, 92;
+  --bs-focus-ring-color: rgba(11, 79, 92, 0.25);
+}
 
 html {
   font-size: 16px;
 }
 
-.navbar-brand {
-  letter-spacing: 0.02em;
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  color: var(--mc-tinta);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+h1.h3, .h3 { font-size: 1.75rem; }
+.h6, h6    { font-weight: 700; letter-spacing: 0; }
+
+strong, b { font-weight: 700; }
+
+.text-muted, .text-body-secondary { color: var(--mc-tinta-suave) !important; }
+
+a { text-underline-offset: 0.2em; }
+
+:focus-visible {
+  outline: 3px solid var(--mc-menta);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   2. Estructura de la aplicación: barra lateral + contenido
+   --------------------------------------------------------------------------------------------------------------------- */
+.saltar-al-contenido {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 2000;
+  background: var(--mc-petroleo);
+  color: #fff;
+  padding: 0.6rem 1rem;
+  border-radius: var(--mc-radio-control);
+  font-weight: 700;
+}
+.saltar-al-contenido:focus { top: 1rem; color: #fff; }
+
+.app {
+  min-height: 100vh;
+}
+
+/* Columna de contenido: ocupa todo el alto para que el pie quede al final aunque la página sea corta */
+.app-principal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+}
+
+/* Barra superior: solo en celular y tableta, para abrir el menú */
+.barra-movil {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem;
+  background: var(--mc-superficie);
+  border-bottom: 1px solid var(--mc-linea);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--mc-tinta);
+  text-decoration: none;
+}
+.marca:hover { color: var(--mc-tinta); }
+
+.marca-icono {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--mc-petroleo);
+  color: #fff;
+  font-size: 1.35rem;
+}
+
+.marca-nombre {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.marca-lema {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--mc-tinta-suave);
+  line-height: 1.2;
+}
+
+.menu-lateral {
+  --bs-offcanvas-width: 18rem;
+  --bs-offcanvas-bg: var(--mc-superficie);
+  --bs-offcanvas-border-width: 0;
+}
+/* Bootstrap fuerza un fondo transparente en .offcanvas-body cuando el menú es fijo (pantallas grandes); por eso el
+   color y el relleno están en .menu-lateral-cuerpo, un div interior. */
+.menu-lateral .offcanvas-body { padding: 0; }
+.menu-lateral .offcanvas-header { border-bottom: 1px solid var(--mc-linea); }
+.menu-lateral .offcanvas-title { font-weight: 800; }
+
+.menu-lateral-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 100%;
+  width: 100%;
+  padding: 1.25rem 1rem;
+  background: var(--mc-superficie);
+}
+
+.menu-navegacion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-enlace {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--mc-radio-control);
+  color: var(--mc-tinta-suave);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.menu-enlace .bi { font-size: 1.2rem; line-height: 1; }
+.menu-enlace:hover { background: var(--mc-lienzo); color: var(--mc-tinta); }
+.menu-enlace.activo,
+.menu-enlace.activo:hover { background: var(--mc-petroleo-suave); color: var(--mc-petroleo); }
+
+.menu-pie {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tarjeta-usuario {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  border: 1px solid var(--mc-linea);
+  border-radius: 12px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--mc-petroleo-suave);
+  color: var(--mc-petroleo);
+  font-weight: 800;
+}
+
+.tarjeta-usuario-datos { min-width: 0; line-height: 1.25; }
+.tarjeta-usuario-nombre {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.tarjeta-usuario-rol { display: block; font-size: 0.82rem; color: var(--mc-tinta-suave); }
+
+.contenido {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+.contenido:focus { outline: none; }
+
+/* Páginas sin sesión (por ejemplo, la de error): solo la marca arriba */
+.cabecera-simple {
+  padding: 1rem 1.25rem;
+  background: var(--mc-superficie);
+  border-bottom: 1px solid var(--mc-linea);
+}
+
+.pie-pagina {
+  width: 100%;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+  border-top: 1px solid var(--mc-linea);
+  color: var(--mc-tinta-suave);
+  font-size: 0.85rem;
+}
+
+@media (min-width: 992px) {
+  .app-con-menu {
+    display: grid;
+    grid-template-columns: var(--mc-ancho-menu) minmax(0, 1fr);
+  }
+
+  /* En pantallas grandes el "offcanvas" de Bootstrap se vuelve una columna fija; el fondo y el borde van en el cuerpo. */
+  .menu-lateral-cuerpo {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    min-height: 0;
+    overflow-y: auto;
+    border-right: 1px solid var(--mc-linea);
+  }
+
+  .contenido { padding: 2.25rem 2rem 3rem; }
+  .pie-pagina { padding: 1.25rem 2rem; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   3. Encabezados de página, avisos y bloques de contenido
+   --------------------------------------------------------------------------------------------------------------------- */
+.encabezado-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+}
+.encabezado-pagina h1 { margin: 0; }
+.encabezado-pagina .subtitulo { margin: 0.25rem 0 0; color: var(--mc-tinta-suave); }
+
+.alert {
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  font-weight: 500;
+}
+.alert-success   { --bs-alert-color: #0a5c32; --bs-alert-bg: #e3f5ec; --bs-alert-border-color: #b7e2c8; --bs-alert-link-color: #0a5c32; }
+.alert-info      { --bs-alert-color: #0b4f5c; --bs-alert-bg: #e3f0f3; --bs-alert-border-color: #bcd9e0; --bs-alert-link-color: #083f4a; }
+.alert-warning   { --bs-alert-color: #6b4300; --bs-alert-bg: #fdf1d3; --bs-alert-border-color: #f2d98f; --bs-alert-link-color: #6b4300; }
+.alert-danger    { --bs-alert-color: #8a1c20; --bs-alert-bg: #fbe5e6; --bs-alert-border-color: #f1bcbf; --bs-alert-link-color: #8a1c20; }
+.alert-secondary { --bs-alert-color: #3b4f59; --bs-alert-bg: #edf1f3; --bs-alert-border-color: #d3dce1; --bs-alert-link-color: #12262f; }
+/* Aviso con icono: se arma con las utilidades de Bootstrap (d-flex gap-2) y el icono ocupa su propio espacio */
+.alert > .bi { flex-shrink: 0; margin-top: 0.15rem; font-size: 1.1rem; }
+
+.panel {
+  background: var(--mc-superficie);
+  border: 1px solid var(--mc-linea);
+  border-radius: var(--mc-radio-tarjeta);
+  padding: 1.5rem;
+}
+
+.card {
+  --bs-card-border-color: var(--mc-linea);
+  --bs-card-border-radius: var(--mc-radio-tarjeta);
+  --bs-card-bg: var(--mc-superficie);
+  --bs-card-cap-bg: var(--mc-superficie);
+}
+.card-header { font-weight: 700; border-bottom-color: var(--mc-linea); }
+
+/* Accesos de la pantalla de inicio */
+.acceso {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 1.1rem 1.25rem;
+  background: var(--mc-superficie);
+  border: 1px solid var(--mc-linea);
+  border-radius: var(--mc-radio-tarjeta);
+  color: var(--mc-tinta);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.acceso:hover { border-color: var(--mc-petroleo); background: #fbfdfd; color: var(--mc-tinta); }
+.acceso-icono {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--mc-petroleo-suave);
+  color: var(--mc-petroleo);
+  font-size: 1.4rem;
+}
+.acceso-titulo { display: block; font-size: 1.1rem; font-weight: 800; letter-spacing: -0.01em; }
+.acceso-detalle { display: block; font-size: 0.92rem; color: var(--mc-tinta-suave); line-height: 1.35; }
+.acceso > .bi-chevron-right { margin-left: auto; color: var(--mc-linea-fuerte); }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   4. Botones
+   --------------------------------------------------------------------------------------------------------------------- */
+.btn {
+  --bs-btn-font-weight: 700;
+  --bs-btn-border-radius: var(--mc-radio-control);
+  --bs-btn-padding-x: 1.05rem;
+  --bs-btn-padding-y: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.btn-sm {
+  --bs-btn-padding-x: 0.7rem;
+  --bs-btn-padding-y: 0.35rem;
+  --bs-btn-font-size: 0.875rem;
+}
+.btn-lg { --bs-btn-padding-y: 0.7rem; --bs-btn-font-size: 1.05rem; }
+
+.btn-primary {
+  --bs-btn-bg: var(--mc-petroleo);
+  --bs-btn-border-color: var(--mc-petroleo);
+  --bs-btn-hover-bg: var(--mc-petroleo-oscuro);
+  --bs-btn-hover-border-color: var(--mc-petroleo-oscuro);
+  --bs-btn-active-bg: var(--mc-petroleo-oscuro);
+  --bs-btn-active-border-color: var(--mc-petroleo-oscuro);
+  --bs-btn-disabled-bg: var(--mc-petroleo);
+  --bs-btn-disabled-border-color: var(--mc-petroleo);
+  --bs-btn-focus-shadow-rgb: 11, 79, 92;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--mc-petroleo);
+  --bs-btn-border-color: var(--mc-petroleo);
+  --bs-btn-hover-bg: var(--mc-petroleo);
+  --bs-btn-hover-border-color: var(--mc-petroleo);
+  --bs-btn-active-bg: var(--mc-petroleo-oscuro);
+  --bs-btn-active-border-color: var(--mc-petroleo-oscuro);
+  --bs-btn-focus-shadow-rgb: 11, 79, 92;
+}
+.btn-outline-secondary {
+  --bs-btn-color: var(--mc-tinta-suave);
+  --bs-btn-border-color: var(--mc-linea-fuerte);
+  --bs-btn-hover-color: var(--mc-tinta);
+  --bs-btn-hover-bg: var(--mc-lienzo);
+  --bs-btn-hover-border-color: var(--mc-linea-fuerte);
+  --bs-btn-active-color: var(--mc-tinta);
+  --bs-btn-active-bg: var(--mc-linea);
+  --bs-btn-active-border-color: var(--mc-linea-fuerte);
+}
+.btn-link { --bs-btn-color: var(--mc-petroleo); --bs-btn-hover-color: var(--mc-petroleo-oscuro); font-weight: 700; }
+
+.btn-close:focus { box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color); }
+
+/* Botones de acción de una fila: siempre en una sola línea. La celda toma solo el ancho que necesitan los botones
+   (width: 1%) y, si la pantalla es angosta, la tabla se desplaza horizontalmente dentro de su contenedor. */
+.celda-acciones { width: 1%; white-space: nowrap; }
+.acciones-fila {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+/* En pantallas de menos de 1500px los botones de fila pierden el icono para que la tabla quepa sin desplazarse */
+@media (max-width: 1499.98px) {
+  .acciones-fila .btn .bi { display: none; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   5. Formularios
+   --------------------------------------------------------------------------------------------------------------------- */
+.form-label { margin-bottom: 0.4rem; font-weight: 700; }
+.form-text { color: var(--mc-tinta-suave); font-size: 0.875rem; }
+
+.form-control,
+.form-select {
+  min-height: 2.9rem;
+  border-color: var(--mc-linea-fuerte);
+  border-radius: var(--mc-radio-control);
+  color: var(--mc-tinta);
+}
+.form-control::placeholder { color: #7d909a; }
+.form-control:disabled { background-color: var(--mc-lienzo); }
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--mc-petroleo);
+  box-shadow: 0 0 0 0.22rem rgba(11, 79, 92, 0.18);
+}
+
+.input-group > .input-group-text {
+  border-color: var(--mc-linea-fuerte);
+  background: var(--mc-superficie);
+  color: var(--mc-tinta-suave);
+  border-radius: var(--mc-radio-control) 0 0 var(--mc-radio-control);
+}
+.input-group > .form-control:not(:first-child) { border-radius: 0 var(--mc-radio-control) var(--mc-radio-control) 0; }
+.input-group:focus-within > .input-group-text { border-color: var(--mc-petroleo); color: var(--mc-petroleo); }
+
+.form-check-input {
+  width: 1.2em;
+  height: 1.2em;
+  margin-top: 0.18em;
+  border-color: var(--mc-linea-fuerte);
+}
+.form-check-input:checked { background-color: var(--mc-petroleo); border-color: var(--mc-petroleo); }
+.form-check-input:focus { border-color: var(--mc-petroleo); box-shadow: 0 0 0 0.22rem rgba(11, 79, 92, 0.18); }
+.form-check-label { font-weight: 500; }
+
+/* Lista de casillas (por ejemplo, las especialidades de un médico): cada opción es una "ficha" que se resalta al marcarse */
+[role="group"] > .col > .form-check {
+  min-height: 100%;
+  margin: 0;
+  padding: 0.7rem 0.85rem 0.7rem 2.6rem;
+  background: var(--mc-superficie);
+  border: 1px solid var(--mc-linea-fuerte);
+  border-radius: var(--mc-radio-control);
+}
+[role="group"] > .col > .form-check .form-check-input { margin-left: -1.75rem; }
+[role="group"] > .col > .form-check .form-check-label { display: block; cursor: pointer; }
+[role="group"] > .col > .form-check .badge { margin-left: 0.35rem; font-size: 0.75rem; }
+[role="group"] > .col > .form-check:has(.form-check-input:checked) {
+  background: var(--mc-petroleo-suave);
+  border-color: var(--mc-petroleo);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   6. Tablas, insignias y paginación
+   --------------------------------------------------------------------------------------------------------------------- */
+.table-responsive {
+  background: var(--mc-superficie);
+  border: 1px solid var(--mc-linea);
+  border-radius: var(--mc-radio-tarjeta);
+  margin-bottom: 1rem;
+}
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: #f6f9fa;
+  --bs-table-border-color: var(--mc-linea);
+  margin-bottom: 0;
+}
+.table > :not(caption) > * > * { padding: 0.8rem 0.85rem; }
+.table > thead > tr > th {
+  background: #f7fafb;
+  color: var(--mc-tinta-suave);
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-bottom: 1px solid var(--mc-linea);
+  white-space: nowrap;
+}
+.table > thead > tr:first-child > th:first-child { border-top-left-radius: calc(var(--mc-radio-tarjeta) - 1px); }
+.table > thead > tr:first-child > th:last-child { border-top-right-radius: calc(var(--mc-radio-tarjeta) - 1px); }
+.table > tbody > tr:last-child > td { border-bottom: 0; }
+.table > tbody > tr > td:first-child { font-weight: 700; white-space: nowrap; }
+
+/* Insignias: tonos suaves en lugar de colores sólidos. Los nombres de clase de Bootstrap se conservan. */
+.badge {
+  padding: 0.38em 0.7em;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.badge.text-bg-success   { color: #0a5c32 !important; background-color: #d8f2e3 !important; }
+.badge.text-bg-secondary { color: #475b66 !important; background-color: #e6ecef !important; }
+.badge.text-bg-warning   { color: #7a4d00 !important; background-color: #fcecc5 !important; }
+.badge.text-bg-danger    { color: #8a1c20 !important; background-color: #fadcdd !important; }
+.badge.text-bg-info      { color: #0b4f5c !important; background-color: #d8eef2 !important; }
+.badge.text-bg-light     { color: var(--mc-tinta) !important; background-color: var(--mc-superficie) !important; font-weight: 600; }
+
+/* Punto de color antes del texto en las insignias de estado: el estado no depende solo del color. */
+.badge.text-bg-success::before,
+.badge.text-bg-secondary::before,
+.badge.text-bg-warning::before,
+.badge.text-bg-danger::before {
+  content: "";
+  display: inline-block;
+  width: 0.48em;
+  height: 0.48em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.04em;
+}
+
+.page-link {
+  --bs-pagination-color: var(--mc-petroleo);
+  --bs-pagination-hover-color: var(--mc-petroleo-oscuro);
+  --bs-pagination-border-color: var(--mc-linea-fuerte);
+  --bs-pagination-border-radius: var(--mc-radio-control);
+  --bs-pagination-focus-box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+  font-weight: 700;
+}
+.pagination { gap: 0.35rem; }
+.pagination .page-link { border-radius: var(--mc-radio-control); }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   6b. Piezas de página: barra de filtros, listas vacías, enlace "volver", botones de formulario, horario y páginas de estado
+   --------------------------------------------------------------------------------------------------------------------- */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.filtros-busqueda { flex: 1 1 18rem; max-width: 28rem; }
+
+.vacio {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  background: var(--mc-superficie);
+  border: 1px dashed var(--mc-linea-fuerte);
+  border-radius: var(--mc-radio-tarjeta);
+  color: var(--mc-tinta-suave);
+}
+.vacio .bi { font-size: 1.75rem; color: var(--mc-linea-fuerte); }
+.vacio p { margin: 0; }
+
+.enlace-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+  color: var(--mc-tinta-suave);
+  font-weight: 700;
+  text-decoration: none;
+}
+.enlace-volver:hover { color: var(--mc-petroleo); text-decoration: underline; }
+
+.acciones-formulario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--mc-linea);
+}
+
+/* Horario semanal: una columna por día; los bloques son filas con su hora y, si se puede, su botón de eliminar */
+.dia-horario {
+  height: 100%;
+  background: var(--mc-superficie);
+  border: 1px solid var(--mc-linea);
+  border-radius: var(--mc-radio-tarjeta);
+  overflow: hidden;
+}
+.dia-horario-titulo {
+  margin: 0;
+  padding: 0.8rem 1.1rem;
+  background: #f7fafb;
+  border-bottom: 1px solid var(--mc-linea);
+  font-weight: 800;
+}
+.dia-horario-lista { margin: 0; padding: 0; list-style: none; }
+.dia-horario-bloque,
+.dia-horario-vacio { padding: 0.8rem 1.1rem; }
+.dia-horario-bloque {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+.dia-horario-bloque + .dia-horario-bloque { border-top: 1px solid var(--mc-linea); }
+.dia-horario-bloque .bi { margin-right: 0.35rem; color: var(--mc-menta); }
+.dia-horario-vacio { color: var(--mc-tinta-suave); }
+
+/* Páginas de estado (acceso denegado, error) */
+.estado-pagina {
+  max-width: 34rem;
+  margin: 3rem auto;
+  text-align: center;
+}
+.estado-pagina-icono {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  font-size: 2rem;
+}
+.estado-pagina-icono-alerta { background: #fadcdd; color: #8a1c20; }
+.estado-pagina p { color: var(--mc-tinta-suave); }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   7. Inicio de sesión
+   El latido (electrocardiograma) es el único adorno de la aplicación: aparece aquí y en el icono de la marca.
+   --------------------------------------------------------------------------------------------------------------------- */
+.pagina-login {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+  overflow: hidden;
+  background:
+    radial-gradient(60rem 36rem at 50% 38%, #0f6676 0%, transparent 70%),
+    var(--mc-petroleo);
+}
+
+.latido {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  width: 100%;
+  height: 12rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.latido path {
+  fill: none;
+  stroke: var(--mc-pulso);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  stroke-dasharray: 2600;
+  stroke-dashoffset: 2600;
+  animation: trazar-latido 2.8s ease-out 0.2s forwards;
+}
+@keyframes trazar-latido { to { stroke-dashoffset: 0; } }
+
+.login-contenedor {
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.login-tarjeta {
+  padding: 2.25rem 2rem 2rem;
+  background: var(--mc-superficie);
+  border-radius: 20px;
+  box-shadow: 0 28px 70px rgba(3, 28, 34, 0.45);
+}
+
+.login-marca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+}
+.login-marca .marca-icono { width: 3rem; height: 3rem; font-size: 1.6rem; }
+.login-marca .marca-nombre { font-size: 1.6rem; }
+
+.login-tarjeta h1 { margin-bottom: 0.25rem; font-size: 1.5rem; }
+.login-nota {
+  margin-top: 1.25rem;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.88rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .latido path { animation: none; stroke-dashoffset: 0; }
+  .menu-enlace, .acceso { transition: none; }
+}
+
+@media (max-width: 575.98px) {
+  .login-tarjeta { padding: 1.75rem 1.25rem 1.5rem; }
+  h1.h3, .h3 { font-size: 1.5rem; }
 }

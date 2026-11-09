@@ -1,42 +1,46 @@
 @model LoginViewModel
 @{
     ViewData["Title"] = "Iniciar sesión";
+    Layout = "_LayoutLogin";
     var errorGeneral = ViewData.ModelState.TryGetValue(string.Empty, out var entrada) ? entrada.Errors : null;
 }
 
-<div class="row justify-content-center">
-    <div class="col-12 col-sm-10 col-md-7 col-lg-5">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h1 class="h4 mb-1">Iniciar sesión</h1>
-                <p class="text-muted">Ingresa con tu correo y tu contraseña.</p>
+<h1 class="h4">Iniciar sesión</h1>
+<p class="text-muted mb-4">Ingresa con tu correo y tu contraseña.</p>
 
-                @if (errorGeneral is { Count: > 0 })
-                {
-                    foreach (var error in errorGeneral)
-                    {
-                        <div class="alert alert-danger" role="alert">@error.ErrorMessage</div>
-                    }
-                }
-
-                <form asp-action="Login" method="post" novalidate>
-                    <input type="hidden" asp-for="ReturnUrl" />
-
-                    <div class="mb-3">
-                        <label asp-for="Correo" class="form-label"></label>
-                        <input asp-for="Correo" class="form-control" autocomplete="username" autofocus />
-                        <span asp-validation-for="Correo" class="text-danger small"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Contrasena" class="form-label"></label>
-                        <input asp-for="Contrasena" class="form-control" autocomplete="current-password" />
-                        <span asp-validation-for="Contrasena" class="text-danger small"></span>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100">Entrar</button>
-                </form>
-            </div>
+@if (errorGeneral is { Count: > 0 })
+{
+    foreach (var error in errorGeneral)
+    {
+        <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+            <div>@error.ErrorMessage</div>
         </div>
+    }
+}
+
+<form asp-action="Login" method="post" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    <div class="mb-3">
+        <label asp-for="Correo" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+            <input asp-for="Correo" class="form-control" autocomplete="username" autofocus />
+        </div>
+        <span asp-validation-for="Correo" class="text-danger small"></span>
     </div>
-</div>
+
+    <div class="mb-4">
+        <label asp-for="Contrasena" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+            <input asp-for="Contrasena" class="form-control" autocomplete="current-password" />
+        </div>
+        <span asp-validation-for="Contrasena" class="text-danger small"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg w-100">
+        Entrar <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+    </button>
+</form>

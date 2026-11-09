@@ -25,16 +25,17 @@ public static partial class FormulariosHttp
         return coincidencia.Groups[1].Value;
     }
 
-    /// <summary>Pide <paramref name="rutaPagina"/> para obtener el token y envía los campos por POST a <paramref name="rutaEnvio"/>.</summary>
+    /// <summary>
+    /// Pide <paramref name="rutaPagina"/> para obtener el token y envía los campos por POST a <paramref name="rutaEnvio"/>.
+    /// Acepta cualquier lista de pares (un <c>Dictionary</c> sirve) y permite repetir un nombre de campo,
+    /// que es lo que hace un navegador con varias casillas marcadas.
+    /// </summary>
     public static async Task<HttpResponseMessage> EnviarAsync(
-        HttpClient cliente, string rutaPagina, string rutaEnvio, IDictionary<string, string> campos)
+        HttpClient cliente, string rutaPagina, string rutaEnvio, IEnumerable<KeyValuePair<string, string>> campos)
     {
         var token = await ObtenerTokenAsync(cliente, rutaPagina);
 
-        var contenido = new Dictionary<string, string>(campos)
-        {
-            ["__RequestVerificationToken"] = token,
-        };
+        var contenido = campos.Append(new KeyValuePair<string, string>("__RequestVerificationToken", token));
 
         return await cliente.PostAsync(rutaEnvio, new FormUrlEncodedContent(contenido));
     }

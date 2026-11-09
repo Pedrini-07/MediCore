@@ -13,10 +13,20 @@ public interface IEspecialidadService
 
     Task<EspecialidadResumen?> ObtenerAsync(int id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Todas las especialidades activas ordenadas por nombre, para llenar listas desplegables.
+    /// <paramref name="incluirIds"/> agrega además esas especialidades aunque estén inactivas (por ejemplo las que ya tiene un médico).
+    /// </summary>
+    Task<IReadOnlyList<EspecialidadResumen>> ListarActivasAsync(
+        IReadOnlyCollection<int>? incluirIds = null, CancellationToken cancellationToken = default);
+
     Task<Resultado> CrearAsync(string nombre, CancellationToken cancellationToken = default);
 
     Task<Resultado> RenombrarAsync(int id, string nombre, CancellationToken cancellationToken = default);
 
-    /// <summary>Activa o desactiva (baja lógica) una especialidad y lo deja en la auditoría.</summary>
+    /// <summary>
+    /// Activa o desactiva (baja lógica) una especialidad y lo deja en la auditoría.
+    /// No se puede desactivar una especialidad que tenga médicos activos.
+    /// </summary>
     Task<Resultado> CambiarEstadoAsync(int id, bool activa, string actorId, CancellationToken cancellationToken = default);
 }

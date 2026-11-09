@@ -3,45 +3,54 @@
     ViewData["Title"] = "Editar usuario";
 }
 
-<h1 class="h3 mb-3">Editar usuario</h1>
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Usuarios</a>
+        <h1 class="h3">Editar usuario</h1>
+    </div>
+</div>
 
 <div class="row">
-    <div class="col-12 col-md-9 col-lg-6">
+    <div class="col-12 col-xl-8 col-xxl-6">
         <partial name="_ErroresDelFormulario" />
 
-        <form asp-action="Edit" method="post" novalidate>
-            <input asp-for="Id" type="hidden" />
+        <div class="panel">
+            <form asp-action="Edit" method="post" novalidate>
+                <input asp-for="Id" type="hidden" />
 
-            <div class="mb-3">
-                <label asp-for="Correo" class="form-label"></label>
-                <input value="@Model.Correo" class="form-control" disabled />
-                <div class="form-text">El correo no se puede cambiar.</div>
-            </div>
+                <div class="mb-3">
+                    <label asp-for="Correo" class="form-label"></label>
+                    <input value="@Model.Correo" class="form-control" disabled />
+                    <div class="form-text">El correo no se puede cambiar.</div>
+                </div>
 
-            <div class="mb-3">
-                <label asp-for="NombreCompleto" class="form-label"></label>
-                <input asp-for="NombreCompleto" class="form-control" maxlength="150" autofocus />
-                <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
-            </div>
+                <div class="mb-3">
+                    <label asp-for="NombreCompleto" class="form-label"></label>
+                    <input asp-for="NombreCompleto" class="form-control" maxlength="150" autofocus />
+                    <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+                </div>
 
-            <div class="mb-3">
-                <label asp-for="Rol" class="form-label"></label>
-                @if (Model.EsUsuarioActual)
-                {
-                    @* Un select desactivado no se envía con el formulario, por eso el valor viaja en un campo oculto. *@
-                    <select asp-for="Rol" asp-items="OpcionesDeRol.Todas()" class="form-select" disabled="disabled"></select>
-                    <input type="hidden" name="Rol" value="@Model.Rol" />
-                    <div class="form-text">No puedes cambiar tu propio rol.</div>
-                }
-                else
-                {
-                    <select asp-for="Rol" asp-items="OpcionesDeRol.Todas()" class="form-select"></select>
-                }
-                <span asp-validation-for="Rol" class="text-danger small"></span>
-            </div>
+                <div class="mb-4">
+                    <label asp-for="Rol" class="form-label"></label>
+                    @if (Model.EsUsuarioActual)
+                    {
+                        @* Un select desactivado no se envía con el formulario, por eso el valor viaja en un campo oculto. *@
+                        <select asp-for="Rol" asp-items="OpcionesDeRol.Todas()" class="form-select" disabled="disabled"></select>
+                        <input type="hidden" name="Rol" value="@Model.Rol" />
+                        <div class="form-text">No puedes cambiar tu propio rol.</div>
+                    }
+                    else
+                    {
+                        <select asp-for="Rol" asp-items="OpcionesDeRol.Todas()" class="form-select"></select>
+                    }
+                    <span asp-validation-for="Rol" class="text-danger small"></span>
+                </div>
 
-            <button type="submit" class="btn btn-primary">Guardar cambios</button>
-            <a class="btn btn-link" asp-action="Index">Cancelar</a>
-        </form>
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar cambios</button>
+                    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+                </div>
+            </form>
+        </div>
     </div>
 </div>

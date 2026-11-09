@@ -339,4 +339,44 @@ public class UsuarioServiceTests(TestDatabase db) : IClassFixture<TestDatabase>
         var obtenido = await servicio.ObtenerAsync(carla.Id);
         Assert.Equal(carla, obtenido);
     }
+
+    [Fact]
+    public async Task No_se_puede_cambiar_el_rol_de_un_usuario_vinculado_a_un_medico_pero_si_su_nombre()
+    {
+        await using var fabrica = db.CrearFabrica();
+        using var alcance = fabrica.Services.CreateScope();
+        var servicio = alcance.ServiceProvider.GetRequiredService<IUsuarioService>();
+        var admin = await CrearAdministradorAsync(fabrica);
+        var especialidadId = await MedicosDePrueba.CrearEspecialidadAsync(fabrica.Services);
+        var (medico, _) = await MedicosDePrueba.CrearMedicoAsync(fabrica.Services, especialidadId);
+
+        var cambioDeRol = await servicio.EditarAsync(new EdicionUsuario(medico.Id, "Nombre Nuevo", Roles.Recepcion), admin.Id);
+
+        Assert.False(cambioDeRol.Exito);
+        Assert.Contains("vinculado a un médico", cambioDeRol.Error);
+        Assert.Equal(Roles.Medico, Assert.Single(await RolesDeAsync(medico.Id)));
+        // Un rechazo no deja cambios a medias: ni siquiera el nombre se guardó.
+        Assert.Equal("Médico de prueba", (await BuscarPorCorreoAsync(medico.Email!))!.NombreCompleto);
+
+        var soloNombre = await servicio.EditarAsync(new EdicionUsuario(medico.Id, "Nombre Nuevo", Roles.Medico), admin.Id);
+
+        Assert.True(soloNombre.Exito);
+        Assert.Equal("Nombre Nuevo", (await BuscarPorCorreoAsync(medico.Email!))!.NombreCompleto);
+        Assert.Equal(Roles.Medico, Assert.Single(await RolesDeAsync(medico.Id)));
+    }
+
+    [Fact]
+    public async Task El_rol_de_un_usuario_con_rol_Medico_que_aun_no_tiene_perfil_si_se_puede_cambiar()
+    {
+        await using var fabrica = db.CrearFabrica();
+        using var alcance = fabrica.Services.CreateScope();
+        var servicio = alcance.ServiceProvider.GetRequiredService<IUsuarioService>();
+        var admin = await CrearAdministradorAsync(fabrica);
+        var sinPerfil = await UsuariosDePrueba.CrearAsync(fabrica.Services, UsuariosDePrueba.CorreoUnico(), Roles.Medico);
+
+        var resultado = await servicio.EditarAsync(new EdicionUsuario(sinPerfil.Id, "Ya no es médico", Roles.Recepcion), admin.Id);
+
+        Assert.True(resultado.Exito);
+        Assert.Equal(Roles.Recepcion, Assert.Single(await RolesDeAsync(sinPerfil.Id)));
+    }
 }
