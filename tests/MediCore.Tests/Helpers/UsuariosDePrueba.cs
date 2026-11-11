@@ -22,7 +22,8 @@ public static class UsuariosDePrueba
         string correo,
         string rol = Roles.Recepcion,
         string contrasena = ContrasenaValida,
-        bool activo = true)
+        bool activo = true,
+        string nombre = "Usuario de prueba")
     {
         using var alcance = servicios.CreateScope();
         var roleManager = alcance.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -34,7 +35,7 @@ public static class UsuariosDePrueba
         {
             UserName = correo,
             Email = correo,
-            NombreCompleto = "Usuario de prueba",
+            NombreCompleto = nombre,
             Activo = activo,
         };
 

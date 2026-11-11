@@ -1,0 +1,92 @@
+@model HorariosMedicoViewModel
+@{
+    ViewData["Title"] = "Horario de " + Model.Medico.Nombre;
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Médicos</a>
+        <h1 class="h3">Horario semanal</h1>
+        <p class="subtitulo">
+            <strong>@Model.Medico.Nombre</strong>
+            <span>· @Model.Medico.EspecialidadesTexto</span>
+            @if (!Model.Medico.Activo)
+            {
+                <span class="badge text-bg-secondary ms-1">De baja</span>
+            }
+        </p>
+    </div>
+</div>
+
+@if (Model.PuedeModificar)
+{
+    <section class="panel mb-4" aria-labelledby="titulo-agregar-bloque">
+        <h2 class="h5" id="titulo-agregar-bloque">Agregar un bloque de atención</h2>
+        <form asp-action="AgregarHorario" method="post" class="row g-3 align-items-end mt-0" novalidate>
+            <input type="hidden" name="MedicoId" value="@Model.Medico.Id" />
+
+            <div class="col-12 col-sm-4">
+                <label for="Dia" class="form-label">Día</label>
+                <select id="Dia" name="Dia" class="form-select" asp-items="OpcionesDeHorario.Dias()">
+                    <option value="">Selecciona</option>
+                </select>
+            </div>
+            <div class="col-6 col-sm-3">
+                <label for="HoraInicio" class="form-label">Desde</label>
+                <select id="HoraInicio" name="HoraInicio" class="form-select" asp-items="OpcionesDeHorario.Horas()">
+                    <option value="">Selecciona</option>
+                </select>
+            </div>
+            <div class="col-6 col-sm-3">
+                <label for="HoraFin" class="form-label">Hasta</label>
+                <select id="HoraFin" name="HoraFin" class="form-select" asp-items="OpcionesDeHorario.Horas()">
+                    <option value="">Selecciona</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
+            </div>
+        </form>
+        <div class="form-text mt-3">
+            Las horas son en punto o y media. Un día puede tener varios bloques (por ejemplo 08:00 a 12:00 y 15:00 a 18:00)
+            mientras no se empalmen.
+        </div>
+    </section>
+}
+
+<div class="row g-3">
+    @foreach (var dia in DiasSemana.Orden)
+    {
+        var bloquesDelDia = Model.Bloques.Where(b => b.Dia == dia).ToList();
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <section class="dia-horario">
+                <h2 class="h6 dia-horario-titulo">@DiasSemana.Nombre(dia)</h2>
+                <ul class="dia-horario-lista">
+                    @if (bloquesDelDia.Count == 0)
+                    {
+                        <li class="dia-horario-vacio">Sin atención</li>
+                    }
+                    else
+                    {
+                        foreach (var bloque in bloquesDelDia)
+                        {
+                            <li class="dia-horario-bloque">
+                                <span><i class="bi bi-clock" aria-hidden="true"></i> @DiasSemana.Hora(bloque.Inicio) a @DiasSemana.Hora(bloque.Fin)</span>
+                                @if (Model.PuedeModificar)
+                                {
+                                    <form asp-action="EliminarHorario" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar este bloque de horario?');">
+                                        <input type="hidden" name="medicoId" value="@Model.Medico.Id" />
+                                        <input type="hidden" name="bloqueId" value="@bloque.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> Eliminar</button>
+                                    </form>
+                                }
+                            </li>
+                        }
+                    }
+                </ul>
+            </section>
+        </div>
+    }
+</div>

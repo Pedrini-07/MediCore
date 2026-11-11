@@ -41,6 +41,19 @@ public class EspecialidadService(AppDbContext db, IAuditService auditoria) : IEs
             .Select(e => new EspecialidadResumen(e.Id, e.Nombre, e.Activa))
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<EspecialidadResumen>> ListarActivasAsync(
+        IReadOnlyCollection<int>? incluirIds = null, CancellationToken cancellationToken = default)
+    {
+        var extra = incluirIds?.ToList() ?? new List<int>();
+
+        return await db.Especialidades
+            .AsNoTracking()
+            .Where(e => e.Activa || extra.Contains(e.Id))
+            .OrderBy(e => e.Nombre)
+            .Select(e => new EspecialidadResumen(e.Id, e.Nombre, e.Activa))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Resultado> CrearAsync(string nombre, CancellationToken cancellationToken = default)
     {
         var limpio = Texto.Normalizar(nombre);
@@ -98,6 +111,19 @@ public class EspecialidadService(AppDbContext db, IAuditService auditoria) : IEs
         if (especialidad.Activa == activa)
         {
             return Resultado.Ok();
+        }
+
+        // Un médico activo no puede quedarse con una especialidad desactivada.
+        if (!activa)
+        {
+            var medicosActivos = await db.MedicoEspecialidades.CountAsync(
+                me => me.EspecialidadId == id && me.Medico.Activo, cancellationToken);
+            if (medicosActivos > 0)
+            {
+                var cuantos = medicosActivos == 1 ? "1 médico activo" : $"{medicosActivos} médicos activos";
+                return Resultado.Falla(
+                    $"No se puede desactivar: tiene {cuantos}. Quita esta especialidad de esos médicos (Médicos, Editar) o dalos de baja primero.");
+            }
         }
 
         // Transacción explícita (RNF-05): el cambio y su registro de auditoría se confirman juntos o ninguno.

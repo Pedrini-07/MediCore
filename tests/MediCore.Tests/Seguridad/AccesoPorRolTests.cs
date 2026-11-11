@@ -12,14 +12,26 @@ namespace MediCore.Tests.Seguridad;
 public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
 {
     private static readonly string[] TodasLasRutas =
-        ["/Usuarios", "/Usuarios/Create", "/Especialidades", "/Especialidades/Create"];
+    [
+        "/Usuarios", "/Usuarios/Create",
+        "/Especialidades", "/Especialidades/Create",
+        "/Medicos", "/Medicos/Create",
+        "/Pacientes", "/Pacientes/Create",
+    ];
 
     private static readonly Dictionary<string, string[]> RutasPermitidas = new()
     {
-        [Roles.Administrador] = ["/Usuarios", "/Usuarios/Create", "/Especialidades", "/Especialidades/Create"],
-        [Roles.Recepcion] = ["/Especialidades"],
-        [Roles.Medico] = ["/Especialidades"],
-        [Roles.Enfermeria] = [],
+        [Roles.Administrador] =
+        [
+            "/Usuarios", "/Usuarios/Create",
+            "/Especialidades", "/Especialidades/Create",
+            "/Medicos", "/Medicos/Create",
+            "/Pacientes",
+        ],
+        // Recepción es la única que registra pacientes; consulta médicos y especialidades.
+        [Roles.Recepcion] = ["/Especialidades", "/Medicos", "/Pacientes", "/Pacientes/Create"],
+        [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes"],
+        [Roles.Enfermeria] = ["/Pacientes"],
         [Roles.Farmacia] = [],
         [Roles.Direccion] = [],
     };
@@ -84,6 +96,11 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
             "/Especialidades/Create",
             "/Especialidades/Edit",
             "/Especialidades/CambiarEstado",
+            "/Medicos/Create",
+            "/Medicos/Edit",
+            "/Medicos/CambiarEstado",
+            "/Medicos/AgregarHorario",
+            "/Medicos/EliminarHorario",
         };
 
         foreach (var ruta in rutasDeEscritura)
@@ -92,5 +109,59 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
 
             Assert.True(EsAccesoDenegado(respuesta), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)respuesta.StatusCode}.");
         }
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_Recepcion_puede_enviar_formularios_que_modifican_pacientes(string rol)
+    {
+        // Aparte de la prueba anterior porque aquí el permiso es al revés: Recepción SÍ puede escribir y los demás no
+        // (el Administrador consulta pacientes, pero no los registra).
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        foreach (var ruta in new[] { "/Pacientes/Create", "/Pacientes/Edit", "/Pacientes/CambiarEstado" })
+        {
+            var respuesta = await cliente.PostAsync(ruta, new FormUrlEncodedContent([]));
+
+            Assert.True(EsAccesoDenegado(respuesta), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)respuesta.StatusCode}.");
+        }
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_Recepcion_puede_abrir_la_pantalla_para_editar_un_paciente(string rol)
+    {
+        // Como el horario de un médico, la pantalla cuelga de un id: la autorización se revisa antes de buscar al paciente.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        var respuesta = await cliente.GetAsync("/Pacientes/Edit/1");
+
+        Assert.True(EsAccesoDenegado(respuesta), $"{rol} no debería abrir la edición de pacientes, pero recibió {(int)respuesta.StatusCode}.");
+    }
+
+    [Theory]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Los_roles_sin_acceso_al_personal_medico_no_ven_el_horario_de_un_medico(string rol)
+    {
+        // El horario cuelga de un id: la autorización se revisa antes de buscar el médico, así que ni siquiera
+        // se puede averiguar si ese id existe.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        var respuesta = await cliente.GetAsync("/Medicos/Horarios/1");
+
+        Assert.True(EsAccesoDenegado(respuesta), $"{rol} no debería ver horarios, pero recibió {(int)respuesta.StatusCode}.");
     }
 }

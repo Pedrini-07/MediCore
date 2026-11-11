@@ -1,9 +1,21 @@
 @{
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var nombre = User.Identity?.Name ?? string.Empty;
+    var inicial = nombre.Length > 0 ? char.ToUpperInvariant(nombre[0]).ToString() : "?";
     var roles = string.Join(", ", User.FindAll(ClaimTypes.Role).Select(c => Roles.NombreVisible(c.Value)));
 
-    // Qué enlaces del menú ve cada persona. Ocultar un enlace NO protege nada: cada controlador valida el rol por su cuenta.
+    // Qué enlaces del menú ve cada persona (usa los mismos grupos de roles que los controladores).
+    // Ocultar un enlace NO protege nada: cada controlador valida el rol por su cuenta.
     var esAdministrador = User.IsInRole(Roles.Administrador);
-    var veEspecialidades = User.IsInRole(Roles.Administrador) || User.IsInRole(Roles.Recepcion) || User.IsInRole(Roles.Medico);
+    var veEspecialidadesYMedicos = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPersonalMedico);
+    var vePacientes = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPacientes);
+
+    // Para resaltar la sección en la que está la persona.
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Clase(string seccion) =>
+        string.Equals(controlador, seccion, StringComparison.OrdinalIgnoreCase) ? " activo" : string.Empty;
+    string Actual(string seccion) =>
+        string.Equals(controlador, seccion, StringComparison.OrdinalIgnoreCase) ? "page" : "false";
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -11,80 +23,126 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - MediCore</title>
-    @* Bootstrap se sirve desde wwwroot/lib (no desde un CDN) para que la demo funcione sin internet (RNF-10). *@
+    @* Bootstrap, los iconos y la tipografía se sirven desde wwwroot/lib (no desde un CDN) para que la demo funcione sin internet (RNF-10). *@
     <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="d-flex flex-column min-vh-100">
-    <header>
-        <nav class="navbar navbar-expand-md navbar-dark bg-primary">
-            <div class="container">
-                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">MediCore</a>
+<body>
+    <a class="saltar-al-contenido" href="#contenido">Saltar al contenido</a>
 
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#menuPrincipal" aria-controls="menuPrincipal"
-                            aria-expanded="false" aria-label="Mostrar u ocultar el menú">
-                        <span class="navbar-toggler-icon"></span>
-                    </button>
+    <div class="app @(autenticado ? "app-con-menu" : string.Empty)">
+        @if (autenticado)
+        {
+            @* Barra superior: solo en celular y tableta; en pantallas grandes el menú ya está a la vista. *@
+            <div class="barra-movil d-lg-none">
+                <button class="btn btn-outline-secondary" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#menuLateral" aria-controls="menuLateral" aria-label="Abrir el menú">
+                    <i class="bi bi-list fs-5" aria-hidden="true"></i>
+                </button>
+                <a class="marca" asp-controller="Home" asp-action="Index">
+                    <span class="marca-icono" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>
+                    <span class="marca-nombre">MediCore</span>
+                </a>
+            </div>
 
-                    <div class="collapse navbar-collapse" id="menuPrincipal">
-                        @* Los enlaces de cada módulo se agregan aquí a medida que se desarrollan, visibles según el rol. *@
-                        <ul class="navbar-nav me-auto">
-                            @if (esAdministrador)
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link" asp-controller="Usuarios" asp-action="Index">Usuarios</a>
+            <div class="offcanvas-lg offcanvas-start menu-lateral" tabindex="-1" id="menuLateral" aria-label="Menú principal">
+                <div class="offcanvas-header">
+                    <span class="offcanvas-title">Menú</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#menuLateral"
+                            aria-label="Cerrar el menú"></button>
+                </div>
+                <div class="offcanvas-body">
+                    <div class="menu-lateral-cuerpo">
+                        <a class="marca d-none d-lg-flex" asp-controller="Home" asp-action="Index">
+                            <span class="marca-icono" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>
+                            <span>
+                                <span class="marca-nombre">MediCore</span>
+                                <span class="marca-lema">Gestión hospitalaria</span>
+                            </span>
+                        </a>
+
+                        <nav aria-label="Secciones">
+                            @* Los enlaces de cada módulo se agregan aquí a medida que se desarrollan, visibles según el rol. *@
+                            <ul class="menu-navegacion">
+                                <li>
+                                    <a class="menu-enlace@(Clase("Home"))" asp-controller="Home" asp-action="Index" aria-current="@Actual("Home")">
+                                        <i class="bi bi-house-door" aria-hidden="true"></i> Inicio
+                                    </a>
                                 </li>
-                            }
-                            @if (veEspecialidades)
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link" asp-controller="Especialidades" asp-action="Index">Especialidades</a>
-                                </li>
-                            }
-                        </ul>
+                                @if (vePacientes)
+                                {
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Pacientes"))" asp-controller="Pacientes" asp-action="Index" aria-current="@Actual("Pacientes")">
+                                            <i class="bi bi-person-lines-fill" aria-hidden="true"></i> Pacientes
+                                        </a>
+                                    </li>
+                                }
+                                @if (veEspecialidadesYMedicos)
+                                {
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Medicos"))" asp-controller="Medicos" asp-action="Index" aria-current="@Actual("Medicos")">
+                                            <i class="bi bi-person-vcard" aria-hidden="true"></i> Médicos
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Especialidades"))" asp-controller="Especialidades" asp-action="Index" aria-current="@Actual("Especialidades")">
+                                            <i class="bi bi-diagram-3" aria-hidden="true"></i> Especialidades
+                                        </a>
+                                    </li>
+                                }
+                                @if (esAdministrador)
+                                {
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Usuarios"))" asp-controller="Usuarios" asp-action="Index" aria-current="@Actual("Usuarios")">
+                                            <i class="bi bi-people" aria-hidden="true"></i> Usuarios
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </nav>
 
-                        <span class="navbar-text me-md-3 small">
-                            @User.Identity!.Name
-                            <span class="badge text-bg-light ms-1">@roles</span>
-                        </span>
+                        <div class="menu-pie">
+                            <div class="tarjeta-usuario">
+                                <span class="avatar" aria-hidden="true">@inicial</span>
+                                <span class="tarjeta-usuario-datos">
+                                    <span class="tarjeta-usuario-nombre" title="@nombre">@nombre</span>
+                                    <span class="tarjeta-usuario-rol">@roles</span>
+                                </span>
+                            </div>
 
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex mt-2 mt-md-0">
-                            <button type="submit" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
-                        </form>
+                            <form asp-controller="Account" asp-action="Logout" method="post">
+                                <button type="submit" class="btn btn-outline-secondary w-100">
+                                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Cerrar sesión
+                                </button>
+                            </form>
+                        </div>
                     </div>
-                }
-            </div>
-        </nav>
-    </header>
-
-    <main class="container py-4 flex-grow-1">
-        @* Avisos de una sola vez: los controladores los dejan en TempData antes de redirigir. *@
-        @if (TempData["Mensaje"] is string avisoExito)
-        {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                @avisoExito
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Descartar aviso"></button>
-            </div>
-        }
-        @if (TempData["Error"] is string avisoError)
-        {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                @avisoError
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Descartar aviso"></button>
+                </div>
             </div>
         }
 
-        @RenderBody()
-    </main>
+        <div class="app-principal">
+            @if (!autenticado)
+            {
+                <header class="cabecera-simple">
+                    <a class="marca" asp-controller="Home" asp-action="Index">
+                        <span class="marca-icono" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>
+                        <span class="marca-nombre">MediCore</span>
+                    </a>
+                </header>
+            }
 
-    <footer class="border-top py-3 text-muted small">
-        <div class="container">
-            MediCore — prototipo académico. Todos los datos son ficticios; no debe usarse para decisiones clínicas reales.
+            <main id="contenido" class="contenido" tabindex="-1">
+                <partial name="_Avisos" />
+                @RenderBody()
+            </main>
+
+            <footer class="pie-pagina">
+                MediCore — prototipo académico. Todos los datos son ficticios; no debe usarse para decisiones clínicas reales.
+            </footer>
         </div>
-    </footer>
+    </div>
 
     <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)

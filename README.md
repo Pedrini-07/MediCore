@@ -75,7 +75,7 @@ src/MediCore.Web/
   Services/            reglas de negocio, una carpeta por módulo
   ViewModels/          datos que necesita cada pantalla
   Views/               pantallas (Razor)
-  wwwroot/lib/         Bootstrap local (la demo funciona sin internet)
+  wwwroot/lib/         Bootstrap, iconos y tipografía locales (la demo funciona sin internet)
 tests/MediCore.Tests/  pruebas xUnit
 ```
 
@@ -91,9 +91,9 @@ tests/MediCore.Tests/  pruebas xUnit
 |---|---|
 | 0. Fundación (Identity, roles, login, layout, auditoría y notificaciones base) | Terminada |
 | 1. Catálogos y personas | En curso |
-| &nbsp;&nbsp;1A. Usuarios (RF-03) y especialidades (RF-06) | En verificación |
-| &nbsp;&nbsp;1B. Médicos (RF-05) y horarios (RF-07) | Pendiente |
-| &nbsp;&nbsp;1C. Pacientes (RF-04) | Pendiente |
+| &nbsp;&nbsp;1A. Usuarios (RF-03) y especialidades (RF-06) | Terminada |
+| &nbsp;&nbsp;1B. Médicos (RF-05) y horarios (RF-07), con varias especialidades por médico y rediseño visual | Terminada |
+| &nbsp;&nbsp;1C. Pacientes (RF-04) | En verificación |
 | 2. Agenda | Pendiente |
 | 3. Consultas | Pendiente |
 | 4. Hospitalización | Pendiente |

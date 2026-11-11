@@ -14,6 +14,17 @@ public static class AccionesAuditoria
     public const string UsuarioActivado = "USUARIO_ACTIVADO";
     public const string UsuarioDesactivado = "USUARIO_DESACTIVADO";
 
+    // Médicos (RF-05)
+    public const string MedicoCreado = "MEDICO_CREADO";
+    public const string MedicoEspecialidadesCambiadas = "MEDICO_ESPECIALIDADES_CAMBIADAS";
+    public const string MedicoActivado = "MEDICO_ACTIVADO";
+    public const string MedicoDesactivado = "MEDICO_DESACTIVADO";
+
+    // Pacientes (RF-04): se auditan el alta, la baja y la reactivación. El detalle lleva solo el nombre (datos ficticios, RNF-03).
+    public const string PacienteCreado = "PACIENTE_CREADO";
+    public const string PacienteActivado = "PACIENTE_ACTIVADO";
+    public const string PacienteDesactivado = "PACIENTE_DESACTIVADO";
+
     // Catálogo de especialidades (RF-06): se auditan las bajas y reactivaciones
     public const string EspecialidadActivada = "ESPECIALIDAD_ACTIVADA";
     public const string EspecialidadDesactivada = "ESPECIALIDAD_DESACTIVADA";

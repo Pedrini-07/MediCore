@@ -10,12 +10,12 @@
 
     @if (Model.TotalPaginas > 1)
     {
-        <ul class="pagination pagination-sm mb-0">
+        <ul class="pagination mb-0">
             <li class="page-item @(Model.Pagina <= 1 ? "disabled" : "")">
-                <a class="page-link" asp-action="@Model.Accion" asp-all-route-data="RutaDePagina(Model.Pagina - 1)">Anterior</a>
+                <a class="page-link" asp-action="@Model.Accion" asp-all-route-data="RutaDePagina(Model.Pagina - 1)"><i class="bi bi-chevron-left" aria-hidden="true"></i> Anterior</a>
             </li>
             <li class="page-item @(Model.Pagina >= Model.TotalPaginas ? "disabled" : "")">
-                <a class="page-link" asp-action="@Model.Accion" asp-all-route-data="RutaDePagina(Model.Pagina + 1)">Siguiente</a>
+                <a class="page-link" asp-action="@Model.Accion" asp-all-route-data="RutaDePagina(Model.Pagina + 1)">Siguiente <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
             </li>
         </ul>
     }

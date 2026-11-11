@@ -1,0 +1,43 @@
+@model SelectorEspecialidadesViewModel
+
+@* Casillas con el mismo nombre ("EspecialidadIds"): MVC las convierte en la lista de especialidades marcadas. *@
+@if (!Model.Opciones.Any())
+{
+    <div class="alert alert-info d-flex align-items-start gap-2 mb-0" role="alert">
+        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+        <div>
+            No hay especialidades activas. Primero crea una en
+            <a asp-controller="Especialidades" asp-action="Create">Especialidades</a>.
+        </div>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 g-2" role="group" aria-label="Especialidades del médico">
+        @foreach (var especialidad in Model.Opciones)
+        {
+            var idCasilla = $"especialidad-{especialidad.Id}";
+            var marcada = Model.Seleccionadas.Contains(especialidad.Id);
+
+            <div class="col">
+                <div class="form-check">
+                    @if (marcada)
+                    {
+                        <input class="form-check-input" type="checkbox" name="EspecialidadIds" id="@idCasilla" value="@especialidad.Id" checked />
+                    }
+                    else
+                    {
+                        <input class="form-check-input" type="checkbox" name="EspecialidadIds" id="@idCasilla" value="@especialidad.Id" />
+                    }
+                    <label class="form-check-label" for="@idCasilla">
+                        @especialidad.Nombre
+                        @if (!especialidad.Activa)
+                        {
+                            <span class="badge text-bg-secondary">desactivada</span>
+                        }
+                    </label>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,152 @@
+@model ListaPacientesViewModel
+@{
+    ViewData["Title"] = "Pacientes";
+
+    // Solo Recepción registra, edita y da de baja; los demás roles que llegan aquí consultan.
+    var puedeModificar = User.IsInRole(Roles.Recepcion);
+
+    var filtros = new Dictionary<string, string>();
+    if (!string.IsNullOrWhiteSpace(Model.Busqueda))
+    {
+        filtros["busqueda"] = Model.Busqueda;
+    }
+    if (Model.IncluirInactivos)
+    {
+        filtros["incluirInactivos"] = "true";
+    }
+
+    var paginacion = new PaginacionViewModel(
+        Model.Resultados.Pagina, Model.Resultados.TotalPaginas, Model.Resultados.Total, "Index", filtros);
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 class="h3">Pacientes</h1>
+        <p class="subtitulo">Personas atendidas en el hospital (datos ficticios).</p>
+    </div>
+    @if (puedeModificar)
+    {
+        <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i> Registrar paciente</a>
+    }
+</div>
+
+<form method="get" asp-action="Index" class="filtros">
+    <div class="input-group filtros-busqueda">
+        <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+        <input type="search" name="busqueda" value="@Model.Busqueda" maxlength="100" class="form-control"
+               placeholder="Buscar por nombre, teléfono o correo" aria-label="Buscar pacientes" />
+    </div>
+    <div class="form-check mb-0">
+        @if (Model.IncluirInactivos)
+        {
+            <input class="form-check-input" type="checkbox" id="incluirInactivos" name="incluirInactivos" value="true" checked />
+        }
+        else
+        {
+            <input class="form-check-input" type="checkbox" id="incluirInactivos" name="incluirInactivos" value="true" />
+        }
+        <label class="form-check-label" for="incluirInactivos">Incluir dados de baja</label>
+    </div>
+    <div class="d-flex align-items-center gap-1">
+        <button type="submit" class="btn btn-outline-secondary">Buscar</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Busqueda) || Model.IncluirInactivos)
+        {
+            <a class="btn btn-link" asp-action="Index">Limpiar</a>
+        }
+    </div>
+</form>
+
+@if (Model.DadosDeBajaOcultos > 0)
+{
+    <div class="alert alert-secondary d-flex align-items-start gap-2" role="status">
+        <i class="bi bi-eye-slash" aria-hidden="true"></i>
+        <div>
+            Hay @Model.DadosDeBajaOcultos @(Model.DadosDeBajaOcultos == 1 ? "paciente dado" : "pacientes dados") de baja que esta lista no muestra.
+            <a asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-incluirInactivos="true">Mostrarlos</a>
+        </div>
+    </div>
+}
+
+@if (!Model.Resultados.Elementos.Any())
+{
+    <div class="vacio">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <p>No hay pacientes que coincidan con la búsqueda.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Paciente</th>
+                    <th>Nacimiento</th>
+                    <th>Contacto</th>
+                    <th>Estado</th>
+                    @if (puedeModificar)
+                    {
+                        <th class="text-end">Acciones</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var paciente in Model.Resultados.Elementos)
+                {
+                    <tr>
+                        <td>@paciente.Apellidos, @paciente.Nombre</td>
+                        <td>
+                            @paciente.FechaNacimiento.ToString("dd/MM/yyyy")
+                            <span class="d-block text-muted small">@(paciente.Edad == 1 ? "1 año" : $"{paciente.Edad} años")</span>
+                        </td>
+                        <td>
+                            @paciente.Telefono
+                            @if (paciente.Correo is not null)
+                            {
+                                <span class="d-block text-muted small">@paciente.Correo</span>
+                            }
+                        </td>
+                        <td>
+                            @if (paciente.Activo)
+                            {
+                                <span class="badge text-bg-success">Activo</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-secondary">De baja</span>
+                            }
+                        </td>
+                        @if (puedeModificar)
+                        {
+                            <td class="text-end celda-acciones">
+                                <div class="acciones-fila">
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@paciente.Id"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+
+                                    @if (paciente.Activo)
+                                    {
+                                        <form asp-action="CambiarEstado" method="post" class="d-inline"
+                                              onsubmit="return confirm('¿Dar de baja a este paciente?');">
+                                            <input type="hidden" name="id" value="@paciente.Id" />
+                                            <input type="hidden" name="activo" value="false" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-person-dash" aria-hidden="true"></i> Dar de baja</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="CambiarEstado" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@paciente.Id" />
+                                            <input type="hidden" name="activo" value="true" />
+                                            <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reactivar</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<partial name="_Paginacion" model="paginacion" />

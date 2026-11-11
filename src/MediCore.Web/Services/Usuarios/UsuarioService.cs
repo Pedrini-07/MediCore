@@ -142,6 +142,14 @@ public class UsuarioService(
             return Resultado.Falla("No puedes cambiar tu propio rol.");
         }
 
+        // El perfil de médico depende del rol Médico: si se cambiara, quedaría un médico atendiendo con otro rol.
+        if (rolCambia && await db.Medicos.AnyAsync(m => m.UsuarioId == usuario.Id))
+        {
+            return Resultado.Falla(
+                "Este usuario está vinculado a un médico, así que no se puede cambiar su rol. " +
+                "Si ya no debe atender, desactiva su cuenta.");
+        }
+
         await using var transaccion = await db.Database.BeginTransactionAsync();
 
         usuario.NombreCompleto = nombre;

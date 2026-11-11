@@ -4,6 +4,7 @@ using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Auditoria;
 using MediCore.Web.Services.Catalogos;
 using MediCore.Web.Services.Comunes;
+using MediCore.Web.Services.Medicos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -266,5 +267,89 @@ public class EspecialidadServiceTests(TestDatabase db) : IClassFixture<TestDatab
         contexto.Especialidades.Add(new Especialidad { Nombre = nombre.ToUpperInvariant() });
 
         await Assert.ThrowsAsync<DbUpdateException>(() => contexto.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task No_se_desactiva_una_especialidad_que_tiene_medicos_activos()
+    {
+        await using var fabrica = db.CrearFabrica();
+        using var alcance = fabrica.Services.CreateScope();
+        var servicio = alcance.ServiceProvider.GetRequiredService<IEspecialidadService>();
+        var medicos = alcance.ServiceProvider.GetRequiredService<IMedicoService>();
+        var admin = await UsuariosDePrueba.CrearAsync(fabrica.Services, UsuariosDePrueba.CorreoUnico(), Roles.Administrador);
+        var especialidadId = await MedicosDePrueba.CrearEspecialidadAsync(fabrica.Services);
+        var (_, primerMedicoId) = await MedicosDePrueba.CrearMedicoAsync(fabrica.Services, especialidadId);
+
+        var conUno = await servicio.CambiarEstadoAsync(especialidadId, false, admin.Id);
+
+        Assert.False(conUno.Exito);
+        Assert.Contains("1 médico activo", conUno.Error);
+
+        var (_, segundoMedicoId) = await MedicosDePrueba.CrearMedicoAsync(fabrica.Services, especialidadId);
+        var conDos = await servicio.CambiarEstadoAsync(especialidadId, false, admin.Id);
+
+        Assert.False(conDos.Exito);
+        Assert.Contains("2 médicos activos", conDos.Error);
+        Assert.True((await servicio.ObtenerAsync(especialidadId))!.Activa);
+        await using (var lectura = db.CrearContexto())
+        {
+            Assert.False(await lectura.RegistrosAuditoria.AnyAsync(
+                a => a.Entidad == "Especialidad" && a.EntidadId == especialidadId.ToString()));
+        }
+
+        // Dar de baja a los médicos libera la especialidad.
+        await medicos.CambiarEstadoAsync(primerMedicoId, false, admin.Id);
+        await medicos.CambiarEstadoAsync(segundoMedicoId, false, admin.Id);
+        var libre = await servicio.CambiarEstadoAsync(especialidadId, false, admin.Id);
+
+        Assert.True(libre.Exito);
+        Assert.False((await servicio.ObtenerAsync(especialidadId))!.Activa);
+    }
+
+    [Fact]
+    public async Task Listar_activas_devuelve_solo_las_activas_y_opcionalmente_una_inactiva_para_poder_editar()
+    {
+        await using var fabrica = db.CrearFabrica();
+        using var alcance = fabrica.Services.CreateScope();
+        var servicio = alcance.ServiceProvider.GetRequiredService<IEspecialidadService>();
+        var marca = Guid.NewGuid().ToString("N");
+        var activa = await MedicosDePrueba.CrearEspecialidadAsync(fabrica.Services, $"A {marca}");
+        var inactiva = await MedicosDePrueba.CrearEspecialidadAsync(fabrica.Services, $"B {marca}", activa: false);
+        var otraInactiva = await MedicosDePrueba.CrearEspecialidadAsync(fabrica.Services, $"C {marca}", activa: false);
+
+        var soloActivas = await servicio.ListarActivasAsync();
+        var conUnaInactiva = await servicio.ListarActivasAsync(incluirIds: new[] { inactiva });
+
+        Assert.Equal(new[] { activa }, soloActivas.Where(e => e.Nombre.EndsWith(marca)).Select(e => e.Id).ToArray());
+        Assert.All(soloActivas, e => Assert.True(e.Activa));
+        Assert.Equal(new[] { activa, inactiva }, conUnaInactiva.Where(e => e.Nombre.EndsWith(marca)).Select(e => e.Id).ToArray());
+        Assert.DoesNotContain(conUnaInactiva, e => e.Id == otraInactiva);
+    }
+
+    [Fact]
+    public async Task Una_especialidad_compartida_se_libera_cuando_se_quita_de_todos_sus_medicos_activos()
+    {
+        await using var fabrica = db.CrearFabrica();
+        using var alcance = fabrica.Services.CreateScope();
+        var servicio = alcance.ServiceProvider.GetRequiredService<IEspecialidadService>();
+        var medicos = alcance.ServiceProvider.GetRequiredService<IMedicoService>();
+        var admin = await UsuariosDePrueba.CrearAsync(fabrica.Services, UsuariosDePrueba.CorreoUnico(), Roles.Administrador);
+        var compartida = await MedicosDePrueba.CrearEspecialidadAsync(fabrica.Services);
+        var otra = await MedicosDePrueba.CrearEspecialidadAsync(fabrica.Services);
+        // Un médico tiene las dos especialidades y otro solo la compartida.
+        var (_, conDos) = await MedicosDePrueba.CrearMedicoAsync(fabrica.Services, compartida, otrasEspecialidades: new[] { otra });
+        var (_, conUna) = await MedicosDePrueba.CrearMedicoAsync(fabrica.Services, compartida);
+
+        Assert.False((await servicio.CambiarEstadoAsync(compartida, false, admin.Id)).Exito);
+
+        // Se la quito al primero (le queda "otra")... todavía la usa el segundo.
+        await medicos.CambiarEspecialidadesAsync(new EdicionMedico(conDos, new[] { otra }), admin.Id);
+        var aunBloqueada = await servicio.CambiarEstadoAsync(compartida, false, admin.Id);
+        Assert.False(aunBloqueada.Exito);
+        Assert.Contains("1 médico activo", aunBloqueada.Error);
+
+        // El segundo no puede quedarse sin especialidad: se le da de baja y entonces ya nadie activo la usa.
+        await medicos.CambiarEstadoAsync(conUna, false, admin.Id);
+        Assert.True((await servicio.CambiarEstadoAsync(compartida, false, admin.Id)).Exito);
     }
 }

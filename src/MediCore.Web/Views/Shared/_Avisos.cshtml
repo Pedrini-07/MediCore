@@ -1,0 +1,17 @@
+@* Avisos de una sola vez: los controladores los dejan en TempData antes de redirigir. *@
+@if (TempData["Mensaje"] is string avisoExito)
+{
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <div>@avisoExito</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Descartar aviso"></button>
+    </div>
+}
+@if (TempData["Error"] is string avisoError)
+{
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div>@avisoError</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Descartar aviso"></button>
+    </div>
+}
