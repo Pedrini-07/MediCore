@@ -1,0 +1,42 @@
+@model PacienteFormViewModel
+@using MediCore.Web.Data.Configurations
+@inject TimeProvider Reloj
+@{
+    // min y max son solo una ayuda del navegador; PacienteService vuelve a revisar el rango en el servidor.
+    var hoy = Reloj.GetLocalNow().ToString("yyyy-MM-dd");
+    var valorFecha = Model.FechaNacimiento?.ToString("yyyy-MM-dd");
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-6">
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" maxlength="@PacienteConfiguration.LongitudMaximaNombre" autocomplete="off" autofocus />
+        <span asp-validation-for="Nombre" class="text-danger small"></span>
+    </div>
+    <div class="col-12 col-md-6">
+        <label asp-for="Apellidos" class="form-label"></label>
+        <input asp-for="Apellidos" class="form-control" maxlength="@PacienteConfiguration.LongitudMaximaApellidos" autocomplete="off" />
+        <span asp-validation-for="Apellidos" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-6">
+        <label asp-for="FechaNacimiento" class="form-label"></label>
+        <input type="date" id="FechaNacimiento" name="FechaNacimiento" value="@valorFecha" class="form-control"
+               min="1900-01-01" max="@hoy" />
+        <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
+    </div>
+    <div class="col-12 col-md-6">
+        <label asp-for="Telefono" class="form-label"></label>
+        <input asp-for="Telefono" type="tel" inputmode="tel" class="form-control" maxlength="@PacienteConfiguration.LongitudMaximaTelefono" autocomplete="off" />
+        <div class="form-text">Números, espacios, guiones o paréntesis; con un + al inicio si lleva lada internacional.</div>
+        <span asp-validation-for="Telefono" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label asp-for="Correo" class="form-label"></label>
+    <input asp-for="Correo" type="email" class="form-control" maxlength="@PacienteConfiguration.LongitudMaximaCorreo" autocomplete="off" />
+    <span asp-validation-for="Correo" class="text-danger small"></span>
+</div>

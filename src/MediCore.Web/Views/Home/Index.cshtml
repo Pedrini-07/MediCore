@@ -4,7 +4,8 @@
 
     // Mismos criterios que el menú lateral. Ocultar un acceso NO protege nada: cada controlador valida el rol por su cuenta.
     var esAdministrador = User.IsInRole(Roles.Administrador);
-    var veEspecialidadesYMedicos = esAdministrador || User.IsInRole(Roles.Recepcion) || User.IsInRole(Roles.Medico);
+    var veEspecialidadesYMedicos = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPersonalMedico);
+    var vePacientes = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPacientes);
 }
 
 <div class="encabezado-pagina">
@@ -15,14 +16,14 @@
 </div>
 
 <div class="row g-3 mb-4">
-    @if (esAdministrador)
+    @if (vePacientes)
     {
         <div class="col-12 col-md-6 col-xl-4">
-            <a class="acceso" asp-controller="Usuarios" asp-action="Index">
-                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-people"></i></span>
+            <a class="acceso" asp-controller="Pacientes" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-person-lines-fill"></i></span>
                 <span>
-                    <span class="acceso-titulo">Usuarios</span>
-                    <span class="acceso-detalle">Cuentas de acceso y rol de cada persona.</span>
+                    <span class="acceso-titulo">Pacientes</span>
+                    <span class="acceso-detalle">Registro y consulta de pacientes.</span>
                 </span>
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </a>
@@ -46,6 +47,19 @@
                 <span>
                     <span class="acceso-titulo">Especialidades</span>
                     <span class="acceso-detalle">Catálogo que se asigna a los médicos.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    }
+    @if (esAdministrador)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Usuarios" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-people"></i></span>
+                <span>
+                    <span class="acceso-titulo">Usuarios</span>
+                    <span class="acceso-detalle">Cuentas de acceso y rol de cada persona.</span>
                 </span>
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </a>

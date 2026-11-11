@@ -240,6 +240,55 @@ namespace MediCore.Web.Data.Migrations
                     b.ToTable("Notificaciones", (string)null);
                 });
 
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Paciente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Apellidos")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Correo")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateOnly>("FechaNacimiento")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Telefono")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Apellidos", "Nombre");
+
+                    b.ToTable("Pacientes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Pacientes_Apellidos_NoVacio", "LEN([Apellidos]) > 0");
+
+                            t.HasCheckConstraint("CK_Pacientes_FechaNacimiento_Minima", "[FechaNacimiento] >= '1900-01-01'");
+
+                            t.HasCheckConstraint("CK_Pacientes_Nombre_NoVacio", "LEN([Nombre]) > 0");
+
+                            t.HasCheckConstraint("CK_Pacientes_Telefono_NoVacio", "LEN([Telefono]) > 0");
+                        });
+                });
+
             modelBuilder.Entity("MediCore.Web.Domain.Entities.RegistroAuditoria", b =>
                 {
                     b.Property<long>("Id")

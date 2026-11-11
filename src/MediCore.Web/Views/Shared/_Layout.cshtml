@@ -4,9 +4,11 @@
     var inicial = nombre.Length > 0 ? char.ToUpperInvariant(nombre[0]).ToString() : "?";
     var roles = string.Join(", ", User.FindAll(ClaimTypes.Role).Select(c => Roles.NombreVisible(c.Value)));
 
-    // Qué enlaces del menú ve cada persona. Ocultar un enlace NO protege nada: cada controlador valida el rol por su cuenta.
+    // Qué enlaces del menú ve cada persona (usa los mismos grupos de roles que los controladores).
+    // Ocultar un enlace NO protege nada: cada controlador valida el rol por su cuenta.
     var esAdministrador = User.IsInRole(Roles.Administrador);
-    var veEspecialidadesYMedicos = User.IsInRole(Roles.Administrador) || User.IsInRole(Roles.Recepcion) || User.IsInRole(Roles.Medico);
+    var veEspecialidadesYMedicos = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPersonalMedico);
+    var vePacientes = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPacientes);
 
     // Para resaltar la sección en la que está la persona.
     var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -68,11 +70,11 @@
                                         <i class="bi bi-house-door" aria-hidden="true"></i> Inicio
                                     </a>
                                 </li>
-                                @if (esAdministrador)
+                                @if (vePacientes)
                                 {
                                     <li>
-                                        <a class="menu-enlace@(Clase("Usuarios"))" asp-controller="Usuarios" asp-action="Index" aria-current="@Actual("Usuarios")">
-                                            <i class="bi bi-people" aria-hidden="true"></i> Usuarios
+                                        <a class="menu-enlace@(Clase("Pacientes"))" asp-controller="Pacientes" asp-action="Index" aria-current="@Actual("Pacientes")">
+                                            <i class="bi bi-person-lines-fill" aria-hidden="true"></i> Pacientes
                                         </a>
                                     </li>
                                 }
@@ -86,6 +88,14 @@
                                     <li>
                                         <a class="menu-enlace@(Clase("Especialidades"))" asp-controller="Especialidades" asp-action="Index" aria-current="@Actual("Especialidades")">
                                             <i class="bi bi-diagram-3" aria-hidden="true"></i> Especialidades
+                                        </a>
+                                    </li>
+                                }
+                                @if (esAdministrador)
+                                {
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Usuarios"))" asp-controller="Usuarios" asp-action="Index" aria-current="@Actual("Usuarios")">
+                                            <i class="bi bi-people" aria-hidden="true"></i> Usuarios
                                         </a>
                                     </li>
                                 }

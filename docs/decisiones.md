@@ -1,6 +1,6 @@
 # Registro de decisiones
 
-Última actualización: 9 de noviembre de 2026 (Etapa 1: entregas 1A y 1B terminadas, esta última con varias especialidades por médico y rediseño visual; sigue 1C, pacientes).
+Última actualización: 9 de noviembre de 2026 (Etapa 1: entregas 1A y 1B terminadas, esta última con varias especialidades por médico y rediseño visual; 1C, pacientes, escrita y en verificación).
 Fuente de requisitos: *MediCore – Documento de análisis*. Este registro anota **cómo** se decidió lo que el documento deja abierto.
 Cualquier decisión puede revertirse; se documenta aquí para no volver a discutirla.
 
@@ -100,7 +100,21 @@ Decisiones propias (el documento no las define): el Administrador consulta Pacie
   bloques sin empalmarse. Recepción y Médico los consultan. Los cambios de horario **no** se auditan (no son acciones críticas del documento).
 - Se audita: usuarios (alta, cambio de rol, activación y desactivación), baja o reactivación de especialidades, y médicos
   (alta, cambio de especialidades —qué se agregó y qué se quitó—, baja y reactivación).
-- Pacientes: nombre, apellidos, fecha de nacimiento y teléfono obligatorios; correo opcional.
+- Pacientes (RF-04): nombre (máx. 80), apellidos (máx. 100), fecha de nacimiento y teléfono obligatorios; correo opcional. Solo
+  **Recepción** registra, edita y da de baja; Administrador, Médico y Enfermería consultan (matriz de la sección 3).
+  - **Homónimos permitidos** (decisión de Pedro, 9 de noviembre): dos pacientes pueden tener el mismo nombre, apellidos y fecha de
+    nacimiento. El documento no pide impedirlo y rechazar a un homónimo real sería peor que permitirlo; la lista muestra teléfono y
+    correo para distinguirlos. Solo el `Id` identifica a un paciente.
+  - Fecha de nacimiento: no puede ser futura (hoy vale) ni anterior al 1 de enero de 1900. La **edad se calcula** con la fecha de hoy y no se guarda.
+  - Teléfono: números, espacios, guiones, paréntesis y un `+` solo al inicio, con entre 7 y 15 dígitos. Correo opcional con formato
+    válido; vacío se guarda como nulo.
+  - Baja lógica con `Activo = false`, igual que médicos: la lista oculta a los dados de baja por omisión y **avisa cuántos oculta**
+    (con la búsqueda aplicada); se buscan con "Incluir dados de baja" y se pueden editar y reactivar. Dar de baja a un paciente con
+    citas futuras u hospitalización activa se resolverá en las Etapas 2 y 4 (ver sección 6).
+  - Búsqueda por parte del nombre completo (nombre y apellidos juntos, como se dice en voz alta), teléfono o correo; 10 por página.
+  - Se audita el alta, la baja y la reactivación; **editar datos no se audita** (no es una acción crítica del documento).
+  - Los rangos y formatos de arriba (largos, 1900, 7 a 15 dígitos) los propuso el equipo de desarrollo porque el documento no los fija;
+    se cambian en un solo lugar (`PacienteConfiguration` y `PacienteService`).
 - Médico ↔ usuario: vínculo obligatorio y único (ver Médicos, arriba).
 - Reportes (RF-33): en pantalla con filtros y exportación CSV, a la espera de la estructura del profesor.
 - Calendario (RF-12): vista por día con tabla Bootstrap.
@@ -122,6 +136,7 @@ RF-13 notificar cambios de cita, RF-15 diagnósticos, bandeja de notificaciones 
 4. Avisar al resto del equipo del orden de trabajo y de qué quedó "si sobra tiempo".
 5. **Para la Etapa 2 (agenda):** qué hacer con las citas futuras cuando se elimina un bloque de horario o se da de baja a un médico
    (¿se avisa?, ¿se bloquea la baja?, ¿se dejan como están?). Hoy no existen citas, así que no hay nada que proteger todavía.
+   La misma pregunta aplica a **dar de baja a un paciente** con citas futuras (Etapa 2) o con una hospitalización activa (Etapa 4).
 6. Sección 1.1 del análisis (validación del problema), responsable de cada riesgo y estructura de reporte: siguen en blanco en el documento.
 
 ## 7. Deuda técnica conocida
@@ -138,5 +153,6 @@ RF-13 notificar cambios de cita, RF-15 diagnósticos, bandeja de notificaciones 
   cierra con una transacción serializable (la Etapa 2 ya la necesita para RN-01).
 - Las tablas de listado se desplazan horizontalmente dentro de su contenedor cuando la pantalla es angosta (menos de unos 1400 px, y en celular); no se convierten en tarjetas. Es una interfaz pensada para escritorio; si la demo se hiciera en celular, se reestructura.
 - Quitar un bloque de horario o dar de baja a un médico no revisa citas futuras (todavía no existen). Se resuelve en la Etapa 2.
+- Dar de baja a un paciente no revisa citas futuras ni hospitalización activa (todavía no existen). Se resuelve en las Etapas 2 y 4; en el código hay un comentario en `PacienteService.CambiarEstadoAsync` que marca el lugar.
 - Endurecimiento previo a la demo: cabeceras de seguridad HTTP, revisión de mensajes de error y de dependencias.
 - Auditar también los inicios de sesión exitosos y los cierres de sesión no está definido en el documento; hoy solo se registran los fallidos.

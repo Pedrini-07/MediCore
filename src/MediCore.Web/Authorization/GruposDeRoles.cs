@@ -8,4 +8,7 @@ public static class GruposDeRoles
 {
     /// <summary>Quién puede consultar médicos, especialidades y horarios (el Administrador además los gestiona).</summary>
     public const string ConsultaPersonalMedico = Roles.Administrador + "," + Roles.Recepcion + "," + Roles.Medico;
+
+    /// <summary>Quién puede consultar pacientes (solo Recepción los registra y modifica). Farmacia y Dirección no entran (sección 3 de decisiones.md).</summary>
+    public const string ConsultaPacientes = Roles.Administrador + "," + Roles.Recepcion + "," + Roles.Medico + "," + Roles.Enfermeria;
 }

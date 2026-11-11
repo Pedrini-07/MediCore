@@ -1,0 +1,28 @@
+@model PacienteFormViewModel
+@{
+    ViewData["Title"] = "Registrar paciente";
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Pacientes</a>
+        <h1 class="h3">Registrar paciente</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-9 col-xxl-7">
+        <partial name="_ErroresDelFormulario" />
+
+        <div class="panel">
+            <form asp-action="Create" method="post" novalidate>
+                <partial name="_CamposPaciente" model="Model" />
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Registrar paciente</button>
+                    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
