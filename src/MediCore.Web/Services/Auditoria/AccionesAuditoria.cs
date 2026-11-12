@@ -30,6 +30,9 @@ public static class AccionesAuditoria
     public const string CitaCancelada = "CITA_CANCELADA";
     public const string CitaReprogramada = "CITA_REPROGRAMADA";
 
+    // Consultas (RF-14): se audita el registro. El detalle lleva paciente, médico, cita y cuántos diagnósticos; NUNCA las notas ni el texto de los diagnósticos (RNF-03).
+    public const string ConsultaRegistrada = "CONSULTA_REGISTRADA";
+
     // Catálogo de especialidades (RF-06): se auditan las bajas y reactivaciones
     public const string EspecialidadActivada = "ESPECIALIDAD_ACTIVADA";
     public const string EspecialidadDesactivada = "ESPECIALIDAD_DESACTIVADA";

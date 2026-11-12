@@ -1,0 +1,77 @@
+@model RegistrarConsultaViewModel
+@using MediCore.Web.Data.Configurations
+@{
+    ViewData["Title"] = "Registrar consulta";
+
+    var cita = Model.Cita!;
+    var iso = System.Globalization.CultureInfo.InvariantCulture;
+    var diaTexto = cita.Inicio.ToString("yyyy-MM-dd", iso);
+
+    // Tres cajas de diagnóstico para empezar (el botón agrega más); si el formulario vuelve con errores, tantas como se habían escrito.
+    var cajas = Math.Clamp(Model.Diagnosticos.Count, 3, DiagnosticoConfiguration.MaximoPorConsulta);
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-controller="Citas" asp-action="Index" asp-route-fecha="@diaTexto"><i class="bi bi-arrow-left" aria-hidden="true"></i> Agenda</a>
+        <h1 class="h3">Registrar consulta</h1>
+        <p class="subtitulo">Anota la atención de esta cita. Al guardarla, la cita queda como atendida.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-9 col-xxl-7">
+        <section class="panel mb-3" aria-label="Datos de la cita">
+            <dl class="datos-cita mb-0">
+                <div><dt>Paciente</dt><dd>@cita.Paciente <span class="text-muted fw-normal">· @(cita.Edad == 1 ? "1 año" : $"{cita.Edad} años")</span></dd></div>
+                <div><dt>Día</dt><dd>@DiasSemana.FechaLarga(DateOnly.FromDateTime(cita.Inicio))</dd></div>
+                <div><dt>Hora de la cita</dt><dd>@cita.Inicio.ToString("HH:mm") – @cita.Inicio.AddMinutes(Agenda.MinutosPorCita).ToString("HH:mm")</dd></div>
+            </dl>
+        </section>
+
+        <partial name="_ErroresDelFormulario" />
+
+        <div class="panel">
+            <form asp-action="Registrar" asp-route-id="@cita.CitaId" method="post" id="formulario-consulta" novalidate>
+                <div class="mb-4">
+                    <label asp-for="Notas" class="form-label"></label>
+                    <textarea asp-for="Notas" class="form-control" rows="8" maxlength="@ConsultaConfiguration.LongitudMaximaNotas" autofocus></textarea>
+                    <div class="d-flex justify-content-between gap-3">
+                        <div class="form-text">Motivo, hallazgos e indicaciones. Escribe solo datos ficticios.</div>
+                        <div class="form-text text-nowrap" aria-hidden="true"><span id="contador-notas">0 / @ConsultaConfiguration.LongitudMaximaNotas</span></div>
+                    </div>
+                    <span asp-validation-for="Notas" class="text-danger small"></span>
+                </div>
+
+                <fieldset class="mb-4">
+                    <legend class="form-label fs-6">Diagnósticos</legend>
+                    <div class="form-text mb-2">Escribe al menos uno (hasta @DiagnosticoConfiguration.MaximoPorConsulta). Las cajas vacías se ignoran.</div>
+
+                    <div id="lista-diagnosticos" class="lista-diagnosticos" data-maximo="@DiagnosticoConfiguration.MaximoPorConsulta">
+                        @for (var i = 0; i < cajas; i++)
+                        {
+                            var valor = i < Model.Diagnosticos.Count ? Model.Diagnosticos[i] : null;
+                            <input type="text" name="Diagnosticos" value="@valor" class="form-control"
+                                   maxlength="@DiagnosticoConfiguration.LongitudMaximaDescripcion" autocomplete="off" aria-label="Diagnóstico @(i + 1)" />
+                        }
+                    </div>
+
+                    @* Sin JavaScript este botón no hace nada, pero el formulario ya trae tres cajas. *@
+                    <button type="button" id="agregar-diagnostico" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar otro diagnóstico
+                    </button>
+                </fieldset>
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Registrar consulta</button>
+                    <a class="btn btn-outline-secondary" asp-controller="Citas" asp-action="Index" asp-route-fecha="@diaTexto">Cancelar</a>
+                </div>
+                <p class="form-text mt-2 mb-0">Una vez registrada, la consulta no se puede modificar.</p>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/consulta.js" asp-append-version="true"></script>
+}

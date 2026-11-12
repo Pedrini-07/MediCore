@@ -5,6 +5,7 @@ using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Auditoria;
 using MediCore.Web.Services.Catalogos;
 using MediCore.Web.Services.Citas;
+using MediCore.Web.Services.Consultas;
 using MediCore.Web.Services.Medicos;
 using MediCore.Web.Services.Notificaciones;
 using MediCore.Web.Services.Pacientes;
@@ -93,6 +94,7 @@ builder.Services.AddScoped<IMedicoService, MedicoService>();
 builder.Services.AddScoped<IHorarioMedicoService, HorarioMedicoService>();
 builder.Services.AddScoped<IPacienteService, PacienteService>();
 builder.Services.AddScoped<ICitaService, CitaService>();
+builder.Services.AddScoped<IConsultaService, ConsultaService>();
 
 var app = builder.Build();
 

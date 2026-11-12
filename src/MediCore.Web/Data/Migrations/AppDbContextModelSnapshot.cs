@@ -152,6 +152,63 @@ namespace MediCore.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Consulta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CitaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Notas")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CitaId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Consultas_CitaId");
+
+                    b.ToTable("Consultas", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Consultas_Notas_NoVacias", "LEN([Notas]) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Diagnostico", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ConsultaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsultaId");
+
+                    b.ToTable("Diagnosticos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Diagnosticos_Descripcion_NoVacia", "LEN([Descripcion]) > 0");
+                        });
+                });
+
             modelBuilder.Entity("MediCore.Web.Domain.Entities.Especialidad", b =>
                 {
                     b.Property<int>("Id")
@@ -549,6 +606,28 @@ namespace MediCore.Web.Data.Migrations
                     b.Navigation("Paciente");
                 });
 
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Consulta", b =>
+                {
+                    b.HasOne("MediCore.Web.Domain.Entities.Cita", "Cita")
+                        .WithOne("Consulta")
+                        .HasForeignKey("MediCore.Web.Domain.Entities.Consulta", "CitaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cita");
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Diagnostico", b =>
+                {
+                    b.HasOne("MediCore.Web.Domain.Entities.Consulta", "Consulta")
+                        .WithMany("Diagnosticos")
+                        .HasForeignKey("ConsultaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Consulta");
+                });
+
             modelBuilder.Entity("MediCore.Web.Domain.Entities.HorarioMedico", b =>
                 {
                     b.HasOne("MediCore.Web.Domain.Entities.Medico", "Medico")
@@ -660,6 +739,16 @@ namespace MediCore.Web.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Cita", b =>
+                {
+                    b.Navigation("Consulta");
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Consulta", b =>
+                {
+                    b.Navigation("Diagnosticos");
                 });
 
             modelBuilder.Entity("MediCore.Web.Domain.Entities.Medico", b =>

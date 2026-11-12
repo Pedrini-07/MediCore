@@ -18,6 +18,7 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         "/Medicos", "/Medicos/Create",
         "/Pacientes", "/Pacientes/Create",
         "/Citas",
+        "/Consultas",
         "/Notificaciones",
     ];
 
@@ -35,7 +36,8 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         // Recepción es la única que registra pacientes y programa citas; consulta médicos y especialidades.
         // La bandeja de notificaciones es de cada persona: los seis roles entran, y cada quien ve solo las suyas.
         [Roles.Recepcion] = ["/Especialidades", "/Medicos", "/Pacientes", "/Pacientes/Create", "/Citas", "/Notificaciones"],
-        [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes", "/Citas", "/Notificaciones"],
+        // Las consultas son solo del Médico (RF-16): ni siquiera el Administrador las abre en esta versión.
+        [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes", "/Citas", "/Consultas", "/Notificaciones"],
         [Roles.Enfermeria] = ["/Pacientes", "/Notificaciones"],
         [Roles.Farmacia] = ["/Notificaciones"],
         [Roles.Direccion] = ["/Notificaciones"],
@@ -197,6 +199,30 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
             Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
             Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)envio.StatusCode}.");
         }
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_el_Medico_puede_registrar_y_ver_consultas(string rol)
+    {
+        // RF-16: las notas y diagnósticos son solo del personal médico. La autorización se revisa antes de buscar nada,
+        // así que sirven ids que no existen y no se puede averiguar si una cita o una consulta existe.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        foreach (var ruta in new[] { "/Consultas", "/Consultas/Registrar/1", "/Consultas/Ver/1" })
+        {
+            var pantalla = await cliente.GetAsync(ruta);
+
+            Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
+        }
+
+        var envio = await cliente.PostAsync("/Consultas/Registrar/1", new FormUrlEncodedContent([]));
+        Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a /Consultas/Registrar/1, pero recibió {(int)envio.StatusCode}.");
     }
 
     [Theory]

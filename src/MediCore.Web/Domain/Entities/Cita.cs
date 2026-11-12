@@ -38,4 +38,7 @@ public class Cita
 
     /// <summary>Versión de la fila: SQL Server la cambia en cada modificación. Sirve para detectar dos ediciones simultáneas de la misma cita (se usa al cancelar y reprogramar).</summary>
     public byte[] RowVersion { get; set; } = [];
+
+    /// <summary>La consulta que se registró en esta cita; nula mientras no se atienda. Como máximo una (RN-02).</summary>
+    public Consulta? Consulta { get; set; }
 }

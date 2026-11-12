@@ -5,8 +5,11 @@ namespace MediCore.Web.Services.Citas;
 
 public record NuevaCita(int PacienteId, int MedicoId, DateTime Inicio);
 
-/// <summary>La cita que ocupa un hueco de la agenda, con el nombre del paciente ya armado para mostrarlo.</summary>
-public record CitaDelDia(int Id, int PacienteId, string Paciente, EstadoCita Estado);
+/// <summary>
+/// La cita que ocupa un hueco de la agenda, con el nombre del paciente ya armado para mostrarlo.
+/// <see cref="ConsultaId"/> es el id de la consulta registrada en esa cita (nulo si todavía no tiene), para enlazar a ella desde la agenda del médico.
+/// </summary>
+public record CitaDelDia(int Id, int PacienteId, string Paciente, EstadoCita Estado, int? ConsultaId = null);
 
 /// <summary>
 /// Una cita con lo que necesitan las pantallas de cancelar y reprogramar. <see cref="Version"/> es la "huella" de la cita tal como se vio

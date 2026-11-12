@@ -6,7 +6,6 @@ using MediCore.Web.Services.Auditoria;
 using MediCore.Web.Services.Comunes;
 using MediCore.Web.Services.Medicos;
 using MediCore.Web.Services.Notificaciones;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediCore.Web.Services.Citas;
@@ -23,9 +22,9 @@ public class CitaService(AppDbContext db, IAuditService auditoria, INotificacion
         "No se pudo comprobar qué versión de la cita estabas viendo. Ábrela de nuevo e inténtalo otra vez.";
 
     // Lo que devuelve la consulta de citas del día; ACita() deja solo lo que necesita la pantalla.
-    private sealed record FilaCita(int Id, int PacienteId, string Paciente, EstadoCita Estado, DateTime Inicio, DateTime Fin)
+    private sealed record FilaCita(int Id, int PacienteId, string Paciente, EstadoCita Estado, DateTime Inicio, DateTime Fin, int? ConsultaId)
     {
-        public CitaDelDia ACita() => new(Id, PacienteId, Paciente, Estado);
+        public CitaDelDia ACita() => new(Id, PacienteId, Paciente, Estado, ConsultaId);
     }
 
     private DateTime Ahora() => reloj.GetLocalNow().DateTime;
@@ -51,7 +50,8 @@ public class CitaService(AppDbContext db, IAuditService auditoria, INotificacion
             .Where(c => c.MedicoId == medicoId && c.Estado != EstadoCita.Cancelada && c.Inicio >= desde && c.Inicio < hasta)
             .OrderBy(c => c.Inicio)
             .Select(c => new FilaCita(
-                c.Id, c.PacienteId, c.Paciente.Nombre + " " + c.Paciente.Apellidos, c.Estado, c.Inicio, c.Fin))
+                c.Id, c.PacienteId, c.Paciente.Nombre + " " + c.Paciente.Apellidos, c.Estado, c.Inicio, c.Fin,
+                c.Consulta == null ? (int?)null : c.Consulta.Id))
             .ToListAsync(cancellationToken);
 
         var ahora = Ahora();
@@ -161,7 +161,7 @@ public class CitaService(AppDbContext db, IAuditService auditoria, INotificacion
             await transaccion.CommitAsync();
             return Resultado.Ok();
         }
-        catch (Exception excepcion) when (EsConflictoDeConcurrencia(excepcion))
+        catch (Exception excepcion) when (Concurrencia.EsConflicto(excepcion))
         {
             // Otra persona reservó esa hora en el mismo instante y la base de datos nos dejó fuera.
             // Se olvida lo que quedó a medias en este contexto para que no estorbe si se vuelve a usar.
@@ -345,7 +345,7 @@ public class CitaService(AppDbContext db, IAuditService auditoria, INotificacion
             await transaccion.CommitAsync();
             return Resultado.Ok();
         }
-        catch (Exception excepcion) when (excepcion is DbUpdateConcurrencyException || EsConflictoDeConcurrencia(excepcion))
+        catch (Exception excepcion) when (Concurrencia.EsConflictoOFilaCambiada(excepcion))
         {
             // Otra persona modificó la cita a la vez: o el UPDATE no encontró la huella que vio quien cancela, o SQL Server eligió
             // esta operación como "víctima" de un bloqueo mutuo con la otra. En ambos casos no se guardó nada de esta operación.
@@ -437,30 +437,10 @@ public class CitaService(AppDbContext db, IAuditService auditoria, INotificacion
             db.ChangeTracker.Clear();
             return Resultado.Falla(MensajeCitaCambio);
         }
-        catch (Exception excepcion) when (EsConflictoDeConcurrencia(excepcion))
+        catch (Exception excepcion) when (Concurrencia.EsConflicto(excepcion))
         {
             db.ChangeTracker.Clear();
             return Resultado.Falla(MensajeEmpalme);
         }
-    }
-
-    /// <summary>
-    /// ¿Perdió esta operación una carrera con otra? SQL Server avisa de dos maneras: eligiéndola como "víctima" de un bloqueo mutuo
-    /// (error 1205) o rechazando un duplicado del índice único (errores 2601 y 2627). Cualquier otro error SÍ debe salir como error.
-    /// </summary>
-    private static bool EsConflictoDeConcurrencia(Exception excepcion)
-    {
-        Exception? actual = excepcion;
-        while (actual is not null)
-        {
-            if (actual is SqlException { Number: 1205 or 2601 or 2627 })
-            {
-                return true;
-            }
-
-            actual = actual.InnerException;
-        }
-
-        return false;
     }
 }

@@ -1,6 +1,6 @@
 # Registro de decisiones
 
-Última actualización: 12 de noviembre de 2026 (Etapas 1 y 2A terminadas; Etapa 2B, cancelar y reprogramar citas, avisos al médico y bandeja de notificaciones, escrita y en verificación; sigue la Etapa 3: consultas).
+Última actualización: 12 de noviembre de 2026 (Etapas 1, 2A y 2B terminadas; Etapa 3, consultas y diagnósticos, escrita y en verificación; sigue la Etapa 4: hospitalización).
 Fuente de requisitos: *MediCore – Documento de análisis*. Este registro anota **cómo** se decidió lo que el documento deja abierto.
 Cualquier decisión puede revertirse; se documenta aquí para no volver a discutirla.
 
@@ -47,6 +47,9 @@ Cualquier decisión puede revertirse; se documenta aquí para no volver a discut
 | T-30 | El **estado de la cita** se guarda como **texto** (`Programada`, `Cancelada`, `Atendida`) con un CHECK que solo admite esos tres valores; las canceladas **no se borran** | Al leer la tabla `Citas` se entiende sin saber que "2" significa cancelada, y el CHECK impide valores inventados. Conservar la cita cancelada mantiene el historial y la auditoría; el índice filtrado de T-29 hace que no ocupe horario | Guardar el número del `enum`; borrar las canceladas |
 | T-31 | **Cancelar y reprogramar** usan una "huella" de la cita (`RowVersion`, concurrencia optimista) además de la transacción. La pantalla lleva la huella de la cita tal como se vio; al guardar, el `UPDATE` solo se aplica si la fila sigue igual. Reprogramar, además, revisa el nuevo horario en una transacción serializable como T-29 | Una persona puede tener abierta la confirmación de cancelar mientras otra ya movió o canceló esa cita: sin la huella, la segunda operación pisaría a la primera sin avisar. Con ella gana la primera y la otra recibe "la cita cambió mientras la revisabas". Las carreras entre dos operaciones (cancelar contra reprogramar, o dos citas al mismo hueco) se traducen en mensajes normales, nunca en una pantalla de error; pruebas con operaciones simultáneas exigen exactamente un ganador y un solo aviso y una sola auditoría. La huella viaja como texto en base 64 y el servidor exige que mida exactamente 8 bytes (lo que mide un `rowversion`): cualquier otra cosa se rechaza antes de tocar la base de datos | Solo la transacción (no detecta que la persona revisó una versión vieja); un candado en memoria; "la última escritura gana" |
 | T-32 | La **bandeja de notificaciones** filtra **siempre por el usuario con sesión** en el servicio (no por lo que diga la dirección). El contador del menú es un *ViewComponent* | Evita que alguien lea o marque las notificaciones de otra persona conociendo su número (IDOR): ver y marcar buscan por Id **y** destinatario, y una ajena responde "no existe" igual que una inexistente. El menú está en el layout, que no tiene controlador propio; un *ViewComponent* le pone el contador sin que cada pantalla tenga que calcularlo (una consulta `COUNT` por página) | Que cada controlador pase el contador a su vista; consultar por Id sin revisar al destinatario |
+| T-33 | **Registrar una consulta** guarda la consulta, sus diagnósticos, el cambio de la cita a `Atendida` y la auditoría en **una sola transacción**, y "una cita, una consulta" (RN-02) se protege en **tres capas**: el servicio (rechaza si la cita ya está atendida o cancelada), un **índice único** sobre `Consultas.CitaId` (`UX_Consultas_CitaId`) y la **huella** (`RowVersion`) de la cita al cambiarla a `Atendida` | RN-02 y RNF-05. Dos pestañas o dos intentos simultáneos de la misma cita no pueden crear dos consultas: el índice rechaza a la segunda aunque el servicio no lo haya notado, y la huella hace que "Recepción cancela" y "el médico registra" en el mismo instante tengan un solo ganador (la cita nunca queda atendida y cancelada a la vez, ni cancelada con consulta). Los tres errores de carrera de SQL Server (1205, 2601, 2627) y la fila cambiada se traducen en un mensaje normal, nunca en una pantalla de error. Pruebas con 5 intentos simultáneos y con cancelar contra registrar exigen exactamente un ganador y un solo registro de auditoría. Si falla cualquier paso (por ejemplo, la auditoría), no queda nada a medias: lo comprueba una prueba | Revisar "¿ya tiene consulta?" y guardar sin índice (deja un hueco entre las dos cosas); un candado en memoria (no sirve con más de un servidor) |
+| T-34 | **RF-16**: el servicio de consultas recibe el **usuario con sesión** y filtra por él **dentro de la consulta a la base de datos** (`Cita.Medico.UsuarioId`); el controlador nunca recibe "de qué médico" | La restricción vive junto al dato y no depende de que cada pantalla se acuerde de aplicarla. Pedir la cita o la consulta de otro médico responde "no existe" (404), igual que una inexistente, para no revelar que existe (IDOR, como T-32). Un usuario sin perfil de médico no es dueño de nada. Una prueba recorre el caso completo: el intruso no puede abrir el formulario, enviarlo, ver la consulta ni encontrarla en su lista | Traer la consulta y comparar el médico después (la lectura ya ocurrió); confiar en un `medicoId` que viaje en la dirección |
+| T-35 | La comprobación "esta operación perdió una carrera" (errores 1205, 2601 y 2627 de SQL Server) vive en **un solo lugar**, `Concurrencia.EsConflicto` (con `EsConflictoOFilaCambiada`, que además reconoce `DbUpdateConcurrencyException`) | La necesitan `CitaService` y `ConsultaService`; copiarla dos veces permitiría que una se corrija y la otra no. Al moverla, `CitaService` quedó con el mismo comportamiento (sus pruebas no cambiaron) | Una copia privada en cada servicio |
 
 ## 3. Matriz de permisos (RN-07)
 
@@ -100,9 +103,23 @@ Decisiones propias (el documento no las define): el Administrador consulta Pacie
   - Programar se hace en **dos pasos**: en el calendario se elige médico, día y una hora libre; después se busca y elige al paciente (solo se ofrecen activos).
     Se audita la creación (`CITA_CREADA`, con paciente, médico y hora). Ver T-29 y T-30.
 - Reprogramar **modifica la misma cita** y registra en auditoría el horario anterior (detalle completo en "Agenda", arriba).
-- La cita pasa a "Atendida" al registrar su consulta.
+- Consultas (RF-14, RF-15, RF-16, CU-06, RN-02; decidido el 12 de noviembre, escrito en la Etapa 3):
+  - Solo el **Médico** registra y ve consultas, y únicamente las de **sus propias citas**. Administrador, Recepción, Enfermería, Farmacia y Dirección no entran. El documento dice
+    "personal médico autorizado" (RF-16): en la V1 eso es el médico de la cita; abrirlo a otro rol es cambiar una línea de roles (y el filtro por médico del servicio).
+  - **Cuándo se puede**: desde el **día de la cita** (decisión de Pedro): el mismo día aunque la hora todavía no llegue o ya haya pasado, o días después; **no antes**. Así se pueden cerrar citas que se atendieron
+    y se capturaron tarde. Solo sobre una cita `Programada` (una cancelada no tiene consulta; una atendida ya la tiene). El perfil del médico debe estar activo.
+  - **Una cita, una consulta** (RN-02): ver T-33. Al registrarla la cita pasa a **Atendida** (aprobado antes) y desaparece el botón de registrar.
+  - **Contenido**: notas obligatorias de hasta **2000 caracteres** con saltos de línea (un salto cuenta como un carácter, para que coincida con lo que ve el navegador) y de **1 a 10 diagnósticos de prueba** (RF-15, decisión de Pedro: se
+    incluyen ahora aunque el documento los marca como prioridad media), cada uno de hasta **200 caracteres**, en texto libre (sin catálogo de códigos en la V1). Las cajas vacías se ignoran, los espacios sobrantes se
+    limpian y no se aceptan diagnósticos repetidos (sin distinguir mayúsculas ni espacios). Los topes de 2000, 200 y 10 los propuso el equipo de desarrollo porque el documento no los fija; se cambian en `ConsultaConfiguration` y `DiagnosticoConfiguration`.
+  - **No se edita ni se borra** una consulta registrada en la V1 (decisión de Pedro: "solo registrar"). La pantalla lo advierte antes de guardar. No se notifica a nadie (el médico mismo la registra).
+  - **Auditoría** (`CONSULTA_REGISTRADA`): quién, paciente, médico, fecha y hora de la cita y cuántos diagnósticos; **nunca** las notas ni el texto de los diagnósticos (RNF-03).
+  - **Pantallas**: el formulario se abre desde la **agenda** del médico ("Registrar consulta" en citas Programadas desde el día de la cita; "Ver consulta" en las Atendidas), y hay una lista **Mis consultas** (de la cita más reciente a la más antigua,
+    10 por página, búsqueda por nombre del paciente) y la pantalla de la consulta. La edad del paciente que se muestra es la que tenía el día de la cita. Recepción y Administrador ven la agenda sin esos enlaces.
+  - Si abrir el formulario o enviarlo falla porque la cita ya no se puede atender (otra pestaña la atendió, Recepción la canceló, o es de un día futuro), se regresa a la agenda con el motivo. Un doble clic en "Registrar consulta" no duplica nada
+    (el botón se deshabilita al enviar y, aunque se burlara, el segundo envío se rechaza).
 - Un paciente no puede tener dos hospitalizaciones activas a la vez.
-- El médico solo ve sus propias consultas.
+- El médico solo ve sus propias consultas (ver "Consultas", arriba, y T-34).
 - No se permiten salidas de inventario desde lotes vencidos.
 - Alerta de stock mínimo: stock disponible ≤ mínimo (el disponible excluye lotes vencidos).
 - Alerta de caducidad: **30 días** de aviso (configurable).
@@ -160,8 +177,9 @@ agenda (programar, cancelar, reprogramar, conflictos, calendario), consulta bás
 farmacia con lotes y movimientos, alertas de inventario, dashboard (RF-31, RF-32), datos de demostración y respaldo.
 
 **Si sobra tiempo (en este orden):** RF-29 sin duplicados completo (puede subir al núcleo, ver abajo), RF-10 horarios alternativos
-(se decidió el 11 de noviembre dejarlo después del núcleo, aunque CU-04 lo menciona), RF-15 diagnósticos, bandeja de notificaciones
+(se decidió el 11 de noviembre dejarlo después del núcleo, aunque CU-04 lo menciona), bandeja de notificaciones
 completa (RF-30; la mínima ya está desde la Etapa 2B: lista, filtro "sin leer", marcar como leída y contador), reportes (RF-33), pantalla de auditoría (CU-12).
+RF-15 (diagnósticos) estaba aquí y **pasó al núcleo el 12 de noviembre** por decisión de Pedro: se hizo junto con las consultas en la Etapa 3.
 
 ## 6. Pendientes por confirmar
 
@@ -172,8 +190,8 @@ completa (RF-30; la mínima ya está desde la Etapa 2B: lista, filtro "sin leer"
 5. ~~Citas futuras al eliminar un bloque de horario o dar de baja a un médico o paciente.~~ **Resuelto el 11 de noviembre: se bloquea**
    (sección 4, "Agenda"). Queda pendiente la misma pregunta para dar de baja a un paciente con una **hospitalización activa** (Etapa 4).
 6. Sección 1.1 del análisis (validación del problema), responsable de cada riesgo y estructura de reporte: siguen en blanco en el documento.
-7. **Citas que pasaron sin atenderse (a decidir en la Etapa 3 o 6).** El documento solo define tres estados (Programada, Atendida, Cancelada). Una cita Programada cuya hora ya pasó y nunca se atendió sigue como "Programada" (ya no se puede cancelar ni reprogramar). Hay que decidir si eso es aceptable o si el dashboard (RF-31) la cuenta de otra forma; no se agregó un estado "no asistió" para no cambiar el alcance.
-8. **Confirmar los valores por defecto de la 2B** (sección 4, "Agenda"): solo se cancela o reprograma una cita que todavía no empieza; reprogramar conserva al mismo médico; no se pide motivo de cancelación; y programar también avisa al médico (RF-13 dice "cambios de una cita").
+7. **Citas que pasaron sin atenderse (a decidir en la Etapa 6).** El documento solo define tres estados (Programada, Atendida, Cancelada). Una cita Programada cuya hora ya pasó y nunca se atendió sigue como "Programada" (ya no se puede cancelar ni reprogramar). **Resuelto en parte el 12 de noviembre (Etapa 3):** si en realidad sí se atendió, el médico puede cerrarla después con una consulta tardía (se registra desde el día de la cita, sin límite hacia atrás). Queda por decidir cómo la cuenta el dashboard (RF-31) mientras siga como "Programada" (por ejemplo, mostrarla aparte como "pendientes vencidas"); no se agregó un estado "no asistió" para no cambiar el alcance.
+8. ~~Confirmar los valores por defecto de la 2B~~ (solo se cancela o reprograma una cita que todavía no empieza; reprogramar conserva al mismo médico; no se pide motivo de cancelación; programar también avisa al médico). **Dados por buenos el 12 de noviembre**, cuando Pedro verificó la 2B completa; se revierten en una línea si el profesor pide otra cosa (sección 4, "Agenda").
 
 ## 7. Deuda técnica conocida
 
@@ -190,5 +208,7 @@ completa (RF-30; la mínima ya está desde la Etapa 2B: lista, filtro "sin leer"
 - Las tablas de listado se desplazan horizontalmente dentro de su contenedor cuando la pantalla es angosta (menos de unos 1400 px, y en celular); no se convierten en tarjetas. Es una interfaz pensada para escritorio; si la demo se hiciera en celular, se reestructura.
 - Dar de baja a un paciente no revisa si tiene una hospitalización activa (la tabla llegará en la Etapa 4); en el código hay un comentario en `PacienteService.CambiarEstadoAsync` que marca el lugar.
 - Una baja (de médico, de paciente o de bloque) y una cita nueva que ocurran en el mismo instante podrían cruzarse: programar revisa dentro de su transacción serializable, pero la baja revisa las citas sin bloquearlas. Probabilidad despreciable para el prototipo.
+- Una consulta registrada no se puede corregir (sin edición en la V1). Un error de captura se resuelve fuera del sistema. Si se agrega la edición, debe auditar el cambio y conservar la versión anterior, además de revisar la huella (T-31) por si dos personas la editan a la vez.
+- Los diagnósticos son texto libre: no hay catálogo (CIE-10) ni búsqueda por diagnóstico. "Agregar otro diagnóstico" y el contador de caracteres usan `wwwroot/js/consulta.js`; sin JavaScript el formulario sigue funcionando con tres cajas.
 - Endurecimiento previo a la demo: cabeceras de seguridad HTTP, revisión de mensajes de error y de dependencias.
 - Auditar también los inicios de sesión exitosos y los cierres de sesión no está definido en el documento; hoy solo se registran los fallidos.

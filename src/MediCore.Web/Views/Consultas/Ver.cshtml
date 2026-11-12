@@ -1,0 +1,40 @@
+@model DetalleDeConsulta
+@{
+    ViewData["Title"] = "Consulta";
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Mis consultas</a>
+        <h1 class="h3">Consulta de @Model.Paciente</h1>
+        <p class="subtitulo">Atención registrada el @Model.FechaRegistro.ToString("dd/MM/yyyy HH:mm").</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-9 col-xxl-7">
+        <section class="panel mb-3" aria-label="Datos de la cita">
+            <dl class="datos-cita mb-0">
+                <div><dt>Paciente</dt><dd>@Model.Paciente <span class="text-muted fw-normal text-nowrap">· @(Model.Edad == 1 ? "1 año" : $"{Model.Edad} años") en la cita</span></dd></div>
+                <div><dt>Médico</dt><dd>@Model.Medico</dd></div>
+                <div><dt>Cita</dt><dd>@DiasSemana.FechaLarga(DateOnly.FromDateTime(Model.FechaCita)), <span class="text-nowrap">@Model.FechaCita.ToString("HH:mm")</span></dd></div>
+            </dl>
+        </section>
+
+        <section class="panel mb-3" aria-labelledby="titulo-diagnosticos">
+            <h2 class="h5" id="titulo-diagnosticos">@(Model.Diagnosticos.Count == 1 ? "Diagnóstico" : "Diagnósticos")</h2>
+            <ul class="diagnosticos-consulta mb-0">
+                @foreach (var diagnostico in Model.Diagnosticos)
+                {
+                    <li>@diagnostico</li>
+                }
+            </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="titulo-notas">
+            <h2 class="h5" id="titulo-notas">Notas</h2>
+            @* Razor codifica el texto (no se interpreta como HTML); el estilo conserva los saltos de línea que escribió el médico. *@
+            <p class="notas-consulta mb-0">@Model.Notas</p>
+        </section>
+    </div>
+</div>

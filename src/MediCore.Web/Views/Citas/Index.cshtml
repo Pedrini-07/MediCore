@@ -93,7 +93,7 @@ else
                             <th>Hora</th>
                             <th>Paciente</th>
                             <th>Estado</th>
-                            @if (Model.PuedeProgramar)
+                            @if (Model.PuedeProgramar || Model.PuedeAtender)
                             {
                                 <th class="text-end">Acciones</th>
                             }
@@ -139,27 +139,47 @@ else
                                         <span class="d-block text-muted small">Fuera del horario actual</span>
                                     }
                                 </td>
-                                @if (Model.PuedeProgramar)
+                                @if (Model.PuedeProgramar || Model.PuedeAtender)
                                 {
                                     <td class="text-end celda-acciones">
-                                        @if (hueco.Libre && !hueco.YaPaso && Model.Medico.Disponible)
+                                        @if (Model.PuedeProgramar)
                                         {
-                                            <a class="btn btn-sm btn-primary" asp-action="Programar" asp-route-medicoId="@Model.Medico.Id"
-                                               asp-route-inicio="@hueco.Inicio.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)">
-                                                <i class="bi bi-calendar-plus" aria-hidden="true"></i> Programar
-                                            </a>
+                                            if (hueco.Libre && !hueco.YaPaso && Model.Medico.Disponible)
+                                            {
+                                                <a class="btn btn-sm btn-primary" asp-action="Programar" asp-route-medicoId="@Model.Medico.Id"
+                                                   asp-route-inicio="@hueco.Inicio.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)">
+                                                    <i class="bi bi-calendar-plus" aria-hidden="true"></i> Programar
+                                                </a>
+                                            }
+                                            else if (hueco.Cita is not null && hueco.Cita.Estado == MediCore.Web.Domain.Entities.EstadoCita.Programada && !hueco.YaPaso)
+                                            {
+                                                @* Solo se cambia una cita que sigue Programada y todavía no empieza (RF-11). *@
+                                                <div class="acciones-fila">
+                                                    <a class="btn btn-sm btn-outline-primary" asp-action="Reprogramar" asp-route-id="@hueco.Cita.Id">
+                                                        <i class="bi bi-calendar2-event" aria-hidden="true"></i> Reprogramar
+                                                    </a>
+                                                    <a class="btn btn-sm btn-outline-danger" asp-action="Cancelar" asp-route-id="@hueco.Cita.Id">
+                                                        <i class="bi bi-calendar-x" aria-hidden="true"></i> Cancelar
+                                                    </a>
+                                                </div>
+                                            }
                                         }
-                                        else if (hueco.Cita is not null && hueco.Cita.Estado == MediCore.Web.Domain.Entities.EstadoCita.Programada && !hueco.YaPaso)
+
+                                        @if (Model.PuedeAtender && hueco.Cita is not null)
                                         {
-                                            @* Solo se cambia una cita que sigue Programada y todavía no empieza (RF-11). *@
-                                            <div class="acciones-fila">
-                                                <a class="btn btn-sm btn-outline-primary" asp-action="Reprogramar" asp-route-id="@hueco.Cita.Id">
-                                                    <i class="bi bi-calendar2-event" aria-hidden="true"></i> Reprogramar
+                                            if (hueco.Cita.Estado == MediCore.Web.Domain.Entities.EstadoCita.Programada && DateOnly.FromDateTime(hueco.Inicio) <= Model.Hoy)
+                                            {
+                                                @* La consulta se registra desde el día de la cita, aunque su hora ya haya pasado (RF-14). *@
+                                                <a class="btn btn-sm btn-primary" asp-controller="Consultas" asp-action="Registrar" asp-route-id="@hueco.Cita.Id">
+                                                    <i class="bi bi-clipboard2-plus" aria-hidden="true"></i> Registrar consulta
                                                 </a>
-                                                <a class="btn btn-sm btn-outline-danger" asp-action="Cancelar" asp-route-id="@hueco.Cita.Id">
-                                                    <i class="bi bi-calendar-x" aria-hidden="true"></i> Cancelar
+                                            }
+                                            else if (hueco.Cita.Estado == MediCore.Web.Domain.Entities.EstadoCita.Atendida && hueco.Cita.ConsultaId is not null)
+                                            {
+                                                <a class="btn btn-sm btn-outline-primary" asp-controller="Consultas" asp-action="Ver" asp-route-id="@hueco.Cita.ConsultaId">
+                                                    <i class="bi bi-eye" aria-hidden="true"></i> Ver consulta
                                                 </a>
-                                            </div>
+                                            }
                                         }
                                     </td>
                                 }

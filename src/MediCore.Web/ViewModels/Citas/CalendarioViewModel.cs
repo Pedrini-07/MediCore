@@ -21,6 +21,9 @@ public class CalendarioViewModel
     /// <summary>Solo Recepción programa citas.</summary>
     public bool PuedeProgramar { get; init; }
 
+    /// <summary>Solo el Médico registra consultas (y abre las ya registradas) desde su agenda.</summary>
+    public bool PuedeAtender { get; init; }
+
     /// <summary>Administrador y Recepción eligen médico; un Médico siempre ve el suyo.</summary>
     public bool PuedeElegirMedico { get; init; }
 

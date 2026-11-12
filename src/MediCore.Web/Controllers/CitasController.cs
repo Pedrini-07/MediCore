@@ -65,6 +65,7 @@ public class CitasController(
             Hoy = hoy,
             Huecos = medico is null ? [] : await citas.ObtenerAgendaAsync(medico.Id, dia, cancellationToken),
             PuedeProgramar = User.IsInRole(Roles.Recepcion),
+            PuedeAtender = esMedico,
             PuedeElegirMedico = !esMedico,
         });
     }
