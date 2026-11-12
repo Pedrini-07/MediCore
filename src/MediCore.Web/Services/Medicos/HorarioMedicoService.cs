@@ -1,14 +1,15 @@
 using MediCore.Web.Data;
 using MediCore.Web.Domain.Entities;
+using MediCore.Web.Services.Citas;
 using MediCore.Web.Services.Comunes;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediCore.Web.Services.Medicos;
 
-public class HorarioMedicoService(AppDbContext db) : IHorarioMedicoService
+public class HorarioMedicoService(AppDbContext db, TimeProvider reloj) : IHorarioMedicoService
 {
     // Las citas duran 30 minutos (valor por defecto aprobado), así que los bloques se miden en medias horas.
-    private const int MinutosPorBloque = 30;
+    private const int MinutosPorBloque = Agenda.MinutosPorCita;
 
     public async Task<IReadOnlyList<BloqueHorario>> ListarAsync(int medicoId, CancellationToken cancellationToken = default)
     {
@@ -80,6 +81,26 @@ public class HorarioMedicoService(AppDbContext db) : IHorarioMedicoService
         if (bloque is null)
         {
             return Resultado.Falla("El bloque de horario no existe.");
+        }
+
+        // No se puede quitar un bloque si hay citas programadas a futuro dentro de él (docs/decisiones.md, sección 4).
+        // Se cuentan en memoria y no en la consulta: son pocas, y así no se depende de cómo SQL Server numera los días de la semana.
+        var inicios = await db.Citas
+            .Where(c => c.MedicoId == medicoId)
+            .Futuras(reloj.GetLocalNow().DateTime)
+            .Select(c => c.Inicio)
+            .ToListAsync();
+
+        var afectadas = inicios.Count(inicio =>
+            inicio.DayOfWeek == bloque.DiaSemana
+            && TimeOnly.FromDateTime(inicio) >= bloque.HoraInicio
+            && TimeOnly.FromDateTime(inicio) < bloque.HoraFin);
+
+        if (afectadas > 0)
+        {
+            return Resultado.Falla(
+                $"No se puede eliminar el bloque: hay {Agenda.DescribirFuturas(afectadas)} dentro de ese horario. " +
+                "Cancélalas o reprográmalas primero.");
         }
 
         db.HorariosMedico.Remove(bloque);

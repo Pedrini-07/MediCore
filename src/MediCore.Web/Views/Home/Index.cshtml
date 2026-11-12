@@ -6,6 +6,7 @@
     var esAdministrador = User.IsInRole(Roles.Administrador);
     var veEspecialidadesYMedicos = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPersonalMedico);
     var vePacientes = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPacientes);
+    var veAgenda = User.EstaEnAlgunRol(GruposDeRoles.ConsultaAgenda);
 }
 
 <div class="encabezado-pagina">
@@ -16,6 +17,19 @@
 </div>
 
 <div class="row g-3 mb-4">
+    @if (veAgenda)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Citas" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-calendar-week"></i></span>
+                <span>
+                    <span class="acceso-titulo">Agenda</span>
+                    <span class="acceso-detalle">Calendario de citas por médico y por día.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    }
     @if (vePacientes)
     {
         <div class="col-12 col-md-6 col-xl-4">

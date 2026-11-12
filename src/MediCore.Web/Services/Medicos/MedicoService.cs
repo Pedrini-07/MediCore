@@ -3,12 +3,13 @@ using MediCore.Web.Data;
 using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Auditoria;
 using MediCore.Web.Services.Catalogos;
+using MediCore.Web.Services.Citas;
 using MediCore.Web.Services.Comunes;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediCore.Web.Services.Medicos;
 
-public class MedicoService(AppDbContext db, IAuditService auditoria) : IMedicoService
+public class MedicoService(AppDbContext db, IAuditService auditoria, TimeProvider reloj) : IMedicoService
 {
     private const string MensajeNoExiste = "El médico no existe.";
     private const string MensajeYaEsMedico = "Este usuario ya tiene un perfil de médico.";
@@ -70,6 +71,36 @@ public class MedicoService(AppDbContext db, IAuditService auditoria) : IMedicoSe
 
         return new MedicoResumen(
             fila.Id, fila.UsuarioId, fila.Nombre, fila.Correo, EspecialidadesDe(porMedico, fila.Id), fila.Activo, fila.UsuarioActivo);
+    }
+
+    public async Task<MedicoResumen?> ObtenerPorUsuarioAsync(string usuarioId, CancellationToken cancellationToken = default)
+    {
+        var id = await db.Medicos
+            .AsNoTracking()
+            .Where(m => m.UsuarioId == usuarioId)
+            .Select(m => (int?)m.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return id is null ? null : await ObtenerAsync(id.Value, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MedicoResumen>> ListarActivosAsync(CancellationToken cancellationToken = default)
+    {
+        var filas = await db.Medicos
+            .AsNoTracking()
+            .Where(m => m.Activo)
+            .OrderBy(m => m.Usuario.NombreCompleto)
+            .ThenBy(m => m.Id)
+            .Select(m => new FilaMedico(
+                m.Id, m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email ?? string.Empty, m.Activo, m.Usuario.Activo))
+            .ToListAsync(cancellationToken);
+
+        var porMedico = await CargarEspecialidadesAsync(filas.Select(f => f.Id).ToList(), cancellationToken);
+
+        return filas
+            .Select(f => new MedicoResumen(
+                f.Id, f.UsuarioId, f.Nombre, f.Correo, EspecialidadesDe(porMedico, f.Id), f.Activo, f.UsuarioActivo))
+            .ToList();
     }
 
     public Task<int> ContarDadosDeBajaAsync(CancellationToken cancellationToken = default) =>
@@ -257,6 +288,20 @@ public class MedicoService(AppDbContext db, IAuditService auditoria) : IMedicoSe
                     $"No se puede reactivar: {(una ? "la especialidad" : "las especialidades")} {string.Join(", ", desactivadas)} " +
                     $"{(una ? "está desactivada" : "están desactivadas")}. " +
                     $"Reactívala desde Especialidades o quítala del médico en Editar.");
+            }
+        }
+        else
+        {
+            // Dar de baja a un médico con citas por venir las dejaría sin quien las atienda: se bloquea (docs/decisiones.md, sección 4).
+            var futuras = await db.Citas
+                .Where(c => c.MedicoId == id)
+                .Futuras(reloj.GetLocalNow().DateTime)
+                .CountAsync();
+
+            if (futuras > 0)
+            {
+                return Resultado.Falla(
+                    $"No se puede dar de baja al médico: tiene {Agenda.DescribirFuturas(futuras)}. Cancélalas o reprográmalas primero.");
             }
         }
 

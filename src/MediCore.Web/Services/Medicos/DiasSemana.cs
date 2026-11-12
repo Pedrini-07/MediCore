@@ -36,4 +36,14 @@ public static class DiasSemana
 
     /// <summary>Formato "08:30" sin importar la cultura de la máquina.</summary>
     public static string Hora(TimeOnly hora) => hora.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private static readonly string[] Meses =
+    [
+        "enero", "febrero", "marzo", "abril", "mayo", "junio",
+        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+    ];
+
+    /// <summary>"Jueves 12 de noviembre de 2026", en español sin importar la cultura de la máquina.</summary>
+    public static string FechaLarga(DateOnly fecha) =>
+        $"{Nombre(fecha.DayOfWeek)} {fecha.Day} de {Meses[fecha.Month - 1]} de {fecha.Year}";
 }

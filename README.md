@@ -90,11 +90,13 @@ tests/MediCore.Tests/  pruebas xUnit
 | Etapa | Estado |
 |---|---|
 | 0. Fundación (Identity, roles, login, layout, auditoría y notificaciones base) | Terminada |
-| 1. Catálogos y personas | En curso |
+| 1. Catálogos y personas | Terminada |
 | &nbsp;&nbsp;1A. Usuarios (RF-03) y especialidades (RF-06) | Terminada |
 | &nbsp;&nbsp;1B. Médicos (RF-05) y horarios (RF-07), con varias especialidades por médico y rediseño visual | Terminada |
-| &nbsp;&nbsp;1C. Pacientes (RF-04) | En verificación |
-| 2. Agenda | Pendiente |
+| &nbsp;&nbsp;1C. Pacientes (RF-04) | Terminada |
+| 2. Agenda | En desarrollo |
+| &nbsp;&nbsp;2A. Programar citas (RF-08, RF-09) y calendario por médico y día (RF-12) | En verificación |
+| &nbsp;&nbsp;2B. Cancelar y reprogramar (RF-11), avisos al médico (RF-13) y bandeja mínima | Pendiente |
 | 3. Consultas | Pendiente |
 | 4. Hospitalización | Pendiente |
 | 5. Farmacia y alertas | Pendiente |

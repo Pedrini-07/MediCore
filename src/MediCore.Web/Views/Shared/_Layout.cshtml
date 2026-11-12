@@ -9,6 +9,7 @@
     var esAdministrador = User.IsInRole(Roles.Administrador);
     var veEspecialidadesYMedicos = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPersonalMedico);
     var vePacientes = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPacientes);
+    var veAgenda = User.EstaEnAlgunRol(GruposDeRoles.ConsultaAgenda);
 
     // Para resaltar la sección en la que está la persona.
     var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -70,6 +71,14 @@
                                         <i class="bi bi-house-door" aria-hidden="true"></i> Inicio
                                     </a>
                                 </li>
+                                @if (veAgenda)
+                                {
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Citas"))" asp-controller="Citas" asp-action="Index" aria-current="@Actual("Citas")">
+                                            <i class="bi bi-calendar-week" aria-hidden="true"></i> Agenda
+                                        </a>
+                                    </li>
+                                }
                                 @if (vePacientes)
                                 {
                                     <li>

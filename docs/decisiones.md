@@ -1,6 +1,6 @@
 # Registro de decisiones
 
-Última actualización: 9 de noviembre de 2026 (Etapa 1: entregas 1A y 1B terminadas, esta última con varias especialidades por médico y rediseño visual; 1C, pacientes, escrita y en verificación).
+Última actualización: 11 de noviembre de 2026 (Etapa 1 terminada y fusionada a `main`; Etapa 2A, programar citas y calendario, escrita y en verificación; sigue la 2B: cancelar, reprogramar y notificaciones).
 Fuente de requisitos: *MediCore – Documento de análisis*. Este registro anota **cómo** se decidió lo que el documento deja abierto.
 Cualquier decisión puede revertirse; se documenta aquí para no volver a discutirla.
 
@@ -43,6 +43,8 @@ Cualquier decisión puede revertirse; se documenta aquí para no volver a discut
 | T-26 | Cuando una regla protege el dato de **otro módulo** (no cambiar el rol de un usuario con perfil de médico; no desactivar una especialidad con médicos activos), el servicio dueño de ese dato consulta `db.Medicos` directamente | Evita que los servicios se llamen entre sí (dependencias circulares) y mantiene cada regla junto al dato que protege, con su prueba | Que `UsuarioService` y `EspecialidadService` dependan de `MedicoService` |
 | T-27 | Un médico puede tener **varias especialidades** (mínimo una), sin una "principal"; se guardan en la tabla intermedia `MedicoEspecialidades` | Pedido de Pedro el 9 de noviembre. **Amplía RF-05**, que habla de "su especialidad" en singular. Una tabla intermedia es la forma estándar de una relación muchos-a-muchos; su clave (médico, especialidad) impide repetir una especialidad. Sin "principal" es lo más simple: el médico aparece bajo cada una de sus especialidades | Una columna `Medicos.EspecialidadId` más una lista de "adicionales" (dos fuentes de verdad); marcar una especialidad principal |
 | T-28 | Diseño de la interfaz: **menú lateral con iconos**, tipografía **Atkinson Hyperlegible Next**, **Bootstrap Icons**, paleta petróleo y un login centrado con su propio diseño (`_LayoutLogin`). Todo local en `wwwroot/lib` | Pedido de Pedro el 9 de noviembre: más cómodo a la vista, con iconos, letras más fuertes, login centrado y sin la barra superior. El menú lateral escala mejor que una barra superior al sumar módulos (pacientes, agenda, hospitalización, farmacia, dashboard) y en celular se vuelve un cajón que se abre con un botón. Atkinson Hyperlegible Next fue diseñada para distinguir bien cada letra y número (el cero lleva una barra para no confundirlo con la O), útil en nombres, dosis y lotes; se usa en peso 450 para el texto y 700-800 para títulos y botones. Los estilos propios están en `site.css` como variables CSS que sobrescriben las de Bootstrap: la identidad se cambia en un solo lugar. Los iconos y la fuente son archivos locales por RNF-10 y una prueba lo verifica. No cambia permisos ni reglas de negocio, solo la presentación | Mantener la barra superior; Font Awesome, Google Fonts o un CDN (no funcionan sin internet); una tipografía sin rasgos de legibilidad |
+| T-29 | **Programar una cita** revisa todo y guarda en **una sola transacción serializable**, respaldada por un **índice único filtrado** (`MedicoId`, `Inicio`) donde `Estado = 'Programada'`. Si dos personas reservan la misma hora a la vez, una gana y la otra recibe el mensaje normal de "horario ocupado" | RN-01. Revisar "¿está libre?" y después guardar deja un hueco de tiempo entre las dos cosas en el que otra persona puede guardar primero. La transacción serializable hace que SQL Server ponga a una a esperar (o la elija como "víctima" de un bloqueo mutuo, error 1205); el índice único es la última defensa (errores 2601 y 2627). El servicio traduce esos tres errores en el mismo mensaje que el empalme normal, y cualquier otro error sí sale como error. Una prueba lanza 6 reservas simultáneas de la misma hora y exige exactamente una cita y una auditoría. Como todas las citas duran lo mismo y empiezan en punto o y media, el índice sobre el inicio cubre todos los empalmes que el servicio puede crear | Solo el índice único (el error de la base no es amigable ni cubre citas fuera de la cuadrícula); un candado en memoria de la aplicación (no sirve con más de un servidor y se olvida al reiniciar); `RowVersion` en una fila "médico-día" |
+| T-30 | El **estado de la cita** se guarda como **texto** (`Programada`, `Cancelada`, `Atendida`) con un CHECK que solo admite esos tres valores; las canceladas **no se borran** | Al leer la tabla `Citas` se entiende sin saber que "2" significa cancelada, y el CHECK impide valores inventados. Conservar la cita cancelada mantiene el historial y la auditoría; el índice filtrado de T-29 hace que no ocupe horario | Guardar el número del `enum`; borrar las canceladas |
 
 ## 3. Matriz de permisos (RN-07)
 
@@ -68,6 +70,22 @@ Decisiones propias (el documento no las define): el Administrador consulta Pacie
 ## 4. Reglas implícitas y valores por defecto aprobados
 
 - Citas de **30 minutos** (configurable); se guardan Inicio y Fin. Varios bloques horarios por día; sin vacaciones ni festivos en V1.
+- Agenda (RF-08, RF-09, RF-12; decidido el 11 de noviembre; la 2A implementa programar y el calendario, la 2B cancelar, reprogramar y notificaciones):
+  - Estados de una cita: **Programada**, **Cancelada** y **Atendida** (los tres que menciona el dashboard, RF-31). No hay "no asistió" ni otros.
+  - Solo **Recepción** programa, cancela y reprograma; Administrador y Médico solo ven (el médico, únicamente sus citas).
+  - No se programan citas **en el pasado**. La hora debe caer en la cuadrícula de 30 minutos (en punto o y media) y la cita entera debe
+    quedar dentro de **un** bloque del horario semanal del médico (RN-01).
+  - Solo se agenda con pacientes **activos** y médicos **disponibles** (`Medico.Activo` y `Usuario.Activo`).
+  - Dos citas del mismo médico se empalman si una empieza antes de que la otra termine; que una termine justo cuando empieza la otra no es empalme.
+    Una cita **cancelada** libera su horario.
+  - **Baja con citas futuras: se bloquea.** No se puede dar de baja a un médico, dar de baja a un paciente ni eliminar un bloque de horario
+    si hay citas **programadas a futuro** que dependen de ello; el mensaje dice cuántas son y que primero se cancelan o reprograman.
+    "Futura" = estado Programada con inicio de este momento en adelante. En el bloque de horario solo cuentan las citas que caen dentro del bloque.
+    Desactivar la **cuenta de usuario** de un médico no se bloquea (es reversible y el perfil sigue activo; ver "Cuenta desactivada").
+  - Notificaciones (RF-13, entra en la 2B): se avisa al **médico** de la cita cuando se programa, cancela o reprograma. Se leen en una
+    **bandeja mínima** (lista simple y contador en el menú), que es una versión reducida de RF-30.
+  - Programar se hace en **dos pasos**: en el calendario se elige médico, día y una hora libre; después se busca y elige al paciente (solo se ofrecen activos).
+    Se audita la creación (`CITA_CREADA`, con paciente, médico y hora). Ver T-29 y T-30.
 - Reprogramar **modifica la misma cita** y registra en auditoría el horario anterior.
 - La cita pasa a "Atendida" al registrar su consulta.
 - Un paciente no puede tener dos hospitalizaciones activas a la vez.
@@ -94,7 +112,7 @@ Decisiones propias (el documento no las define): el Administrador consulta Pacie
   Se da de baja con `Activo = false` (no se borra): **su usuario no vuelve a ofrecerse en *Registrar médico***, porque su perfil sigue
   existiendo; se busca con "Incluir dados de baja" y se edita o reactiva. La lista avisa cuántos dados de baja oculta.
   **No se puede reactivar** mientras alguna de sus especialidades esté desactivada (se reactiva la especialidad o se quita del médico).
-- Disponible para agendar = `Medico.Activo` **y** `Usuario.Activo` (se aplicará en la Etapa 2). Si la cuenta del médico se
+- Disponible para agendar = `Medico.Activo` **y** `Usuario.Activo` (se aplica desde la Etapa 2A). Si la cuenta del médico se
   desactiva, su perfil sigue activo pero la lista lo marca con "Cuenta desactivada".
 - Horarios (RF-07): solo el administrador los define. Los bloques empiezan y terminan en punto o y media; un día puede tener varios
   bloques sin empalmarse. Recepción y Médico los consultan. Los cambios de horario **no** se auditan (no son acciones críticas del documento).
@@ -110,14 +128,17 @@ Decisiones propias (el documento no las define): el Administrador consulta Pacie
     válido; vacío se guarda como nulo.
   - Baja lógica con `Activo = false`, igual que médicos: la lista oculta a los dados de baja por omisión y **avisa cuántos oculta**
     (con la búsqueda aplicada); se buscan con "Incluir dados de baja" y se pueden editar y reactivar. Dar de baja a un paciente con
-    citas futuras u hospitalización activa se resolverá en las Etapas 2 y 4 (ver sección 6).
+    citas programadas a futuro **se bloquea** desde la 2A; con una hospitalización activa se resolverá en la Etapa 4 (ver sección 6).
   - Búsqueda por parte del nombre completo (nombre y apellidos juntos, como se dice en voz alta), teléfono o correo; 10 por página.
   - Se audita el alta, la baja y la reactivación; **editar datos no se audita** (no es una acción crítica del documento).
   - Los rangos y formatos de arriba (largos, 1900, 7 a 15 dígitos) los propuso el equipo de desarrollo porque el documento no los fija;
     se cambian en un solo lugar (`PacienteConfiguration` y `PacienteService`).
 - Médico ↔ usuario: vínculo obligatorio y único (ver Médicos, arriba).
 - Reportes (RF-33): en pantalla con filtros y exportación CSV, a la espera de la estructura del profesor.
-- Calendario (RF-12): vista por día con tabla Bootstrap.
+- Calendario (RF-12): una tabla por médico y día, con una fila por cada media hora del horario del médico, ordenadas por hora. Administrador y
+  Recepción eligen al médico; el Médico ve siempre el suyo (el servidor ignora el médico que pida la dirección). Las horas que ya pasaron
+  se atenúan y no se pueden programar. Las canceladas no se muestran (su hora queda libre). Una cita que ya no cae en el horario actual
+  del médico (porque este cambió) sigue a la vista con la etiqueta "Fuera del horario actual".
 
 ## 5. Alcance priorizado
 
@@ -125,8 +146,9 @@ Decisiones propias (el documento no las define): el Administrador consulta Pacie
 agenda (programar, cancelar, reprogramar, conflictos, calendario), consulta básica, hospitalización,
 farmacia con lotes y movimientos, alertas de inventario, dashboard (RF-31, RF-32), datos de demostración y respaldo.
 
-**Si sobra tiempo (en este orden):** RF-29 sin duplicados completo (puede subir al núcleo, ver abajo), RF-10 horarios alternativos,
-RF-13 notificar cambios de cita, RF-15 diagnósticos, bandeja de notificaciones (RF-30), reportes (RF-33), pantalla de auditoría (CU-12).
+**Si sobra tiempo (en este orden):** RF-29 sin duplicados completo (puede subir al núcleo, ver abajo), RF-10 horarios alternativos
+(se decidió el 11 de noviembre dejarlo después del núcleo, aunque CU-04 lo menciona), RF-15 diagnósticos, bandeja de notificaciones
+completa (RF-30; la mínima entra con RF-13 en la Etapa 2B), reportes (RF-33), pantalla de auditoría (CU-12).
 
 ## 6. Pendientes por confirmar
 
@@ -134,9 +156,8 @@ RF-13 notificar cambios de cita, RF-15 diagnósticos, bandeja de notificaciones 
 2. Estructura de reportes que pedirá el profesor (RF-33).
 3. Si hay un diagrama entidad-relación oficial, compararlo con `modelo-datos.md`.
 4. Avisar al resto del equipo del orden de trabajo y de qué quedó "si sobra tiempo".
-5. **Para la Etapa 2 (agenda):** qué hacer con las citas futuras cuando se elimina un bloque de horario o se da de baja a un médico
-   (¿se avisa?, ¿se bloquea la baja?, ¿se dejan como están?). Hoy no existen citas, así que no hay nada que proteger todavía.
-   La misma pregunta aplica a **dar de baja a un paciente** con citas futuras (Etapa 2) o con una hospitalización activa (Etapa 4).
+5. ~~Citas futuras al eliminar un bloque de horario o dar de baja a un médico o paciente.~~ **Resuelto el 11 de noviembre: se bloquea**
+   (sección 4, "Agenda"). Queda pendiente la misma pregunta para dar de baja a un paciente con una **hospitalización activa** (Etapa 4).
 6. Sección 1.1 del análisis (validación del problema), responsable de cada riesgo y estructura de reporte: siguen en blanco en el documento.
 
 ## 7. Deuda técnica conocida
@@ -150,9 +171,10 @@ RF-13 notificar cambios de cita, RF-15 diagnósticos, bandeja de notificaciones 
 - Dos procesos creando la misma notificación en el mismo instante: el índice único lo impide pero lanzaría un error de base de datos. Se trata en la etapa de alertas.
 - Dos administradores que agreguen en el mismo instante bloques de horario que se empalman pero no empiezan a la misma hora: la
   revisión del servicio no es atómica y el índice único solo cubre el mismo inicio. Probabilidad despreciable; si hiciera falta, se
-  cierra con una transacción serializable (la Etapa 2 ya la necesita para RN-01).
+  cierra con una transacción serializable como la de las citas (T-29), que los horarios todavía no usan.
 - Las tablas de listado se desplazan horizontalmente dentro de su contenedor cuando la pantalla es angosta (menos de unos 1400 px, y en celular); no se convierten en tarjetas. Es una interfaz pensada para escritorio; si la demo se hiciera en celular, se reestructura.
-- Quitar un bloque de horario o dar de baja a un médico no revisa citas futuras (todavía no existen). Se resuelve en la Etapa 2.
-- Dar de baja a un paciente no revisa citas futuras ni hospitalización activa (todavía no existen). Se resuelve en las Etapas 2 y 4; en el código hay un comentario en `PacienteService.CambiarEstadoAsync` que marca el lugar.
+- Dar de baja a un paciente no revisa si tiene una hospitalización activa (la tabla llegará en la Etapa 4); en el código hay un comentario en `PacienteService.CambiarEstadoAsync` que marca el lugar.
+- Hasta que exista la 2B (cancelar y reprogramar), una baja bloqueada por citas futuras no tiene salida desde la interfaz: el mensaje manda a cancelarlas o reprogramarlas, pero esas pantallas todavía no existen.
+- Una baja (de médico, de paciente o de bloque) y una cita nueva que ocurran en el mismo instante podrían cruzarse: programar revisa dentro de su transacción serializable, pero la baja revisa las citas sin bloquearlas. Probabilidad despreciable para el prototipo.
 - Endurecimiento previo a la demo: cabeceras de seguridad HTTP, revisión de mensajes de error y de dependencias.
 - Auditar también los inicios de sesión exitosos y los cierres de sesión no está definido en el documento; hoy solo se registran los fallidos.

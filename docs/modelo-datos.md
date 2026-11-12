@@ -41,7 +41,7 @@ erDiagram
 | **MedicoEspecialidades** | ✅ | MedicoId, EspecialidadId | **Clave primaria compuesta** (MedicoId, EspecialidadId): no se repite una especialidad en un médico. FK a Medicos (Cascade) y a Especialidades (Restrict). Índice en EspecialidadId. Un médico activo tiene al menos una (lo exige el servicio) |
 | **HorariosMedico** | ✅ | Id, MedicoId, DiaSemana (0 = domingo … 6 = sábado), HoraInicio, HoraFin (`time(0)`) | FK a Medicos (Cascade). CHECK HoraFin > HoraInicio y DiaSemana entre 0 y 6. **Índice único** (MedicoId, DiaSemana, HoraInicio). Varios bloques por día |
 | **Pacientes** | ✅ | Id, Nombre (máx. 80), Apellidos (máx. 100), FechaNacimiento (`date`), Telefono (máx. 20), Correo? (máx. 256), Activo | PK Id. CHECK Nombre, Apellidos y Teléfono no vacíos y FechaNacimiento ≥ 1900-01-01. Índice **no único** (Apellidos, Nombre) para ordenar y buscar. **Sin índice único a propósito**: se permiten homónimos. Baja lógica. La edad no se guarda |
-| **Citas** | ⏳ | Id, PacienteId, MedicoId, Inicio, Fin, Estado, FechaCreacion, CreadaPorId, RowVersion | FKs a Pacientes, Medicos, AspNetUsers. Índice (MedicoId, Inicio). CHECK Fin > Inicio (RN-01) |
+| **Citas** | ✅ | Id, PacienteId, MedicoId, Inicio, Fin (`datetime2(0)`), Estado (texto: Programada, Cancelada, Atendida), FechaCreacion, CreadaPorId, RowVersion | FKs a Pacientes, Medicos y AspNetUsers (todas Restrict: nada se borra). CHECK Fin > Inicio y CHECK de Estado (solo los tres valores). **Índice único filtrado** `UX_Citas_MedicoId_Inicio_Programada` en (MedicoId, Inicio) donde Estado = 'Programada' (RN-01): una cancelada libera su horario. Índice no único (PacienteId, Inicio). `RowVersion` queda listo para detectar ediciones simultáneas al cancelar y reprogramar (2B) |
 | **Consultas** | ⏳ | Id, CitaId, Notas, FechaRegistro | **CitaId único** (RN-02) |
 | **Diagnosticos** | ⏳ | Id, ConsultaId, Descripcion | FK a Consultas |
 | **Habitaciones** | ⏳ | Id, Codigo, Tipo, Activa | Codigo único |
@@ -62,6 +62,9 @@ erDiagram
 - **Baja lógica** (`Activo`) en pacientes, médicos, medicamentos y usuarios: con historial no se borra físicamente.
 - **La edad se calcula, no se guarda.** Se obtiene de la fecha de nacimiento y la fecha de hoy cada vez que se consulta; un número guardado quedaría mal en cada cumpleaños (misma idea que el stock). La fecha de nacimiento es `date` (sin hora) para que no la corra un día ninguna conversión de zona horaria.
 - **Pacientes homónimos:** dos pacientes pueden compartir nombre, apellidos y fecha de nacimiento; solo el `Id` identifica a un paciente. La lista muestra teléfono y correo para distinguirlos.
+- **El estado de la cita se guarda como texto** (`Programada`, `Cancelada`, `Atendida`), no como número: al leer la tabla se entiende sin tener que recordar qué significa el 2. Un CHECK impide cualquier otro valor.
+- **Una cita cancelada no se borra**: queda en la tabla (historial y auditoría) pero deja libre su horario. Por eso el índice único de (MedicoId, Inicio) es *filtrado* y solo mira las citas `Programada`.
+- **Todas las citas duran 30 minutos y empiezan en punto o y media**, así que cualquier empalme entre dos citas de un médico es, en la práctica, "dos citas que empiezan a la misma hora": justo lo que el índice único detecta. La regla general de empalme (inicio < fin de la otra y fin > inicio de la otra) la revisa el servicio.
 - **Hora local** (`datetime2` sin zona): un solo hospital, sin husos horarios.
 - **Nombres de tablas:** plural en español (`Citas`); `Auditoria` se conserva en singular por ser un sustantivo colectivo.
 - **Longitudes explícitas** en todos los textos y campos opcionales marcados con `?` (RNF-04).
@@ -70,7 +73,7 @@ erDiagram
 
 | Regla | Servicio | Base de datos | Prueba |
 |---|---|---|---|
-| RN-01 Citas sin traslape y dentro de horario | Validación dentro de transacción serializable | Índice + RowVersion | ⏳ Etapa 2 |
+| RN-01 Citas sin traslape y dentro de horario | CitaService: valida dentro de una transacción serializable (cuadrícula de 30 min, no pasado, dentro de un bloque del médico, sin empalme) y traduce el choque simultáneo en un mensaje | Índice único filtrado (MedicoId, Inicio) para las Programadas; CHECK Fin > Inicio; CHECK de Estado | ✅ 2A (incluye una prueba con 6 reservas simultáneas) |
 | RN-02 Una consulta por cita | ConsultaService | UNIQUE en CitaId | ⏳ Etapa 3 |
 | RN-03 Una cama, una hospitalización activa | Ingreso y egreso en transacción | Índice único filtrado | ⏳ Etapa 4 |
 | RN-04 / RN-05 Stock por lote, no negativo, sin lotes vencidos | InventarioService | CHECK Cantidad ≠ 0 | ⏳ Etapa 5 |
@@ -87,4 +90,7 @@ erDiagram
 | Horario: medias horas, fin posterior al inicio, sin empalmes (RF-07) | HorarioMedicoService | CHECK de horas y de día; índice único (médico, día, inicio) | ✅ 1B |
 | Paciente: datos obligatorios, fecha de nacimiento posible y teléfono con formato (RF-04) | PacienteService (limpia espacios; revisa largos, fecha no futura ni anterior a 1900, teléfono de 7 a 15 dígitos y correo) | CHECK de no vacíos y de fecha mínima | ✅ 1C |
 | Solo Recepción registra, edita y da de baja pacientes (RN-07) | `[Authorize(Roles = Recepcion)]` en cada acción de escritura | — | ✅ 1C |
-| Dar de baja a un paciente con citas futuras o hospitalización activa | Se define en las Etapas 2 y 4 (hoy esas tablas no existen) | — | ⏳ Etapas 2 y 4 |
+| Solo Recepción programa citas; Administrador y Médico solo consultan el calendario, y el Médico solo ve el suyo (RN-07) | `[Authorize(Roles)]` por acción; `CitasController` ignora el médico pedido si quien consulta es Médico | — | ✅ 2A |
+| Solo pacientes activos y médicos disponibles (activo y con cuenta activa) reciben citas nuevas | CitaService | — | ✅ 2A |
+| No se da de baja a un médico ni a un paciente con citas programadas a futuro, ni se quita un bloque de horario con citas por venir dentro | MedicoService, PacienteService y HorarioMedicoService (cuentan las citas `Programada` con inicio desde ahora y explican qué hacer) | — | ✅ 2A |
+| Dar de baja a un paciente con hospitalización activa | Se define en la Etapa 4 (esa tabla todavía no existe) | — | ⏳ Etapa 4 |

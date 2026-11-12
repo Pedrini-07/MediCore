@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<MedicoEspecialidad> MedicoEspecialidades => Set<MedicoEspecialidad>();
     public DbSet<HorarioMedico> HorariosMedico => Set<HorarioMedico>();
     public DbSet<Paciente> Pacientes => Set<Paciente>();
+    public DbSet<Cita> Citas => Set<Cita>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

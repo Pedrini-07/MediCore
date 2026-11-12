@@ -95,6 +95,63 @@ namespace MediCore.Web.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Cita", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreadaPorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("Fin")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("Inicio")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("MedicoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PacienteId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreadaPorId");
+
+                    b.HasIndex("MedicoId", "Inicio")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Citas_MedicoId_Inicio_Programada")
+                        .HasFilter("[Estado] = 'Programada'");
+
+                    b.HasIndex("PacienteId", "Inicio");
+
+                    b.ToTable("Citas", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Citas_Estado", "[Estado] IN ('Programada', 'Cancelada', 'Atendida')");
+
+                            t.HasCheckConstraint("CK_Citas_Fin_Mayor", "[Fin] > [Inicio]");
+                        });
+                });
+
             modelBuilder.Entity("MediCore.Web.Domain.Entities.Especialidad", b =>
                 {
                     b.Property<int>("Id")
@@ -463,6 +520,33 @@ namespace MediCore.Web.Data.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Cita", b =>
+                {
+                    b.HasOne("MediCore.Web.Domain.Entities.ApplicationUser", "CreadaPor")
+                        .WithMany()
+                        .HasForeignKey("CreadaPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MediCore.Web.Domain.Entities.Medico", "Medico")
+                        .WithMany()
+                        .HasForeignKey("MedicoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MediCore.Web.Domain.Entities.Paciente", "Paciente")
+                        .WithMany()
+                        .HasForeignKey("PacienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreadaPor");
+
+                    b.Navigation("Medico");
+
+                    b.Navigation("Paciente");
                 });
 
             modelBuilder.Entity("MediCore.Web.Domain.Entities.HorarioMedico", b =>

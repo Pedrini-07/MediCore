@@ -17,6 +17,7 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         "/Especialidades", "/Especialidades/Create",
         "/Medicos", "/Medicos/Create",
         "/Pacientes", "/Pacientes/Create",
+        "/Citas",
     ];
 
     private static readonly Dictionary<string, string[]> RutasPermitidas = new()
@@ -27,10 +28,11 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
             "/Especialidades", "/Especialidades/Create",
             "/Medicos", "/Medicos/Create",
             "/Pacientes",
+            "/Citas",
         ],
-        // Recepción es la única que registra pacientes; consulta médicos y especialidades.
-        [Roles.Recepcion] = ["/Especialidades", "/Medicos", "/Pacientes", "/Pacientes/Create"],
-        [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes"],
+        // Recepción es la única que registra pacientes y programa citas; consulta médicos y especialidades.
+        [Roles.Recepcion] = ["/Especialidades", "/Medicos", "/Pacientes", "/Pacientes/Create", "/Citas"],
+        [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes", "/Citas"],
         [Roles.Enfermeria] = ["/Pacientes"],
         [Roles.Farmacia] = [],
         [Roles.Direccion] = [],
@@ -147,6 +149,26 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         var respuesta = await cliente.GetAsync("/Pacientes/Edit/1");
 
         Assert.True(EsAccesoDenegado(respuesta), $"{rol} no debería abrir la edición de pacientes, pero recibió {(int)respuesta.StatusCode}.");
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_Recepcion_puede_programar_citas(string rol)
+    {
+        // Como con los pacientes, el permiso es solo de Recepción: el Administrador y el Médico ven el calendario pero no programan.
+        // La autorización se revisa antes de buscar nada, así que sirven rutas con ids que no existen.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        var pantalla = await cliente.GetAsync("/Citas/Programar?medicoId=1&inicio=2030-01-07T09:00");
+        var envio = await cliente.PostAsync("/Citas/Programar", new FormUrlEncodedContent([]));
+
+        Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir la pantalla de programar, pero recibió {(int)pantalla.StatusCode}.");
+        Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a /Citas/Programar, pero recibió {(int)envio.StatusCode}.");
     }
 
     [Theory]
