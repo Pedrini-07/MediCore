@@ -149,6 +149,18 @@ else
                                                 <i class="bi bi-calendar-plus" aria-hidden="true"></i> Programar
                                             </a>
                                         }
+                                        else if (hueco.Cita is not null && hueco.Cita.Estado == MediCore.Web.Domain.Entities.EstadoCita.Programada && !hueco.YaPaso)
+                                        {
+                                            @* Solo se cambia una cita que sigue Programada y todavía no empieza (RF-11). *@
+                                            <div class="acciones-fila">
+                                                <a class="btn btn-sm btn-outline-primary" asp-action="Reprogramar" asp-route-id="@hueco.Cita.Id">
+                                                    <i class="bi bi-calendar2-event" aria-hidden="true"></i> Reprogramar
+                                                </a>
+                                                <a class="btn btn-sm btn-outline-danger" asp-action="Cancelar" asp-route-id="@hueco.Cita.Id">
+                                                    <i class="bi bi-calendar-x" aria-hidden="true"></i> Cancelar
+                                                </a>
+                                            </div>
+                                        }
                                     </td>
                                 }
                             </tr>

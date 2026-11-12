@@ -1,0 +1,35 @@
+@model DetalleDeCita
+@{
+    ViewData["Title"] = "Cancelar cita";
+
+    var dia = DateOnly.FromDateTime(Model.Inicio);
+    var diaTexto = dia.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index" asp-route-medicoId="@Model.MedicoId" asp-route-fecha="@diaTexto"><i class="bi bi-arrow-left" aria-hidden="true"></i> Agenda</a>
+        <h1 class="h3">Cancelar cita</h1>
+        <p class="subtitulo">Revisa los datos de la cita antes de confirmar.</p>
+    </div>
+</div>
+
+<section class="panel mb-3" aria-label="Datos de la cita">
+    <dl class="datos-cita mb-0">
+        <div><dt>Paciente</dt><dd>@Model.Paciente</dd></div>
+        <div><dt>Médico</dt><dd>@Model.Medico</dd></div>
+        <div><dt>Día</dt><dd>@DiasSemana.FechaLarga(dia)</dd></div>
+        <div><dt>Hora</dt><dd>@Model.Inicio.ToString("HH:mm") – @Model.Fin.ToString("HH:mm")</dd></div>
+    </dl>
+</section>
+
+<div class="alert alert-warning d-flex align-items-start gap-2" role="status">
+    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+    <div>Al cancelar, el horario queda libre y se le avisa al médico. Si el paciente quiere volver, habrá que programar una cita nueva.</div>
+</div>
+
+<form asp-action="Cancelar" asp-route-id="@Model.Id" method="post" class="acciones-formulario">
+    <input type="hidden" name="version" value="@Model.Version" />
+    <button type="submit" class="btn btn-danger"><i class="bi bi-calendar-x" aria-hidden="true"></i> Sí, cancelar la cita</button>
+    <a class="btn btn-outline-secondary" asp-action="Index" asp-route-medicoId="@Model.MedicoId" asp-route-fecha="@diaTexto">No, conservarla</a>
+</form>

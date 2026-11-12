@@ -1,0 +1,86 @@
+@model NotificacionesViewModel
+@{
+    ViewData["Title"] = "Notificaciones";
+
+    var paginacion = new PaginacionViewModel(
+        Model.Notificaciones.Pagina,
+        Model.Notificaciones.TotalPaginas,
+        Model.Notificaciones.Total,
+        nameof(MediCore.Web.Controllers.NotificacionesController.Index),
+        Model.SoloSinLeer
+            ? new Dictionary<string, string> { ["soloSinLeer"] = "true" }
+            : new Dictionary<string, string>());
+
+    string Icono(string tipo) => tipo switch
+    {
+        "CITA_PROGRAMADA" => "bi-calendar-plus",
+        "CITA_CANCELADA" => "bi-calendar-x",
+        "CITA_REPROGRAMADA" => "bi-calendar2-event",
+        _ => "bi-bell",
+    };
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 class="h3">Notificaciones</h1>
+        <p class="subtitulo">Avisos del sistema para ti.</p>
+    </div>
+    @if (Model.SinLeer > 0)
+    {
+        <form asp-action="MarcarTodasLeidas" method="post">
+            <input type="hidden" name="soloSinLeer" value="@(Model.SoloSinLeer ? "true" : "false")" />
+            <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-check2-all" aria-hidden="true"></i> Marcar todas como leídas</button>
+        </form>
+    }
+</div>
+
+<div class="navegacion-dia" role="group" aria-label="Filtrar notificaciones">
+    <a class="btn btn-sm @(Model.SoloSinLeer ? "btn-outline-secondary" : "btn-secondary")" asp-action="Index" aria-current="@(Model.SoloSinLeer ? "false" : "true")">Todas</a>
+    <a class="btn btn-sm @(Model.SoloSinLeer ? "btn-secondary" : "btn-outline-secondary")" asp-action="Index" asp-route-soloSinLeer="true" aria-current="@(Model.SoloSinLeer ? "true" : "false")">
+        Sin leer (@Model.SinLeer)
+    </a>
+</div>
+
+@if (Model.Notificaciones.Total == 0)
+{
+    <div class="vacio">
+        <i class="bi bi-bell" aria-hidden="true"></i>
+        <p>@(Model.SoloSinLeer ? "No tienes notificaciones sin leer." : "Todavía no tienes notificaciones.")</p>
+    </div>
+}
+else
+{
+    <ul class="lista-notificaciones">
+        @foreach (var notificacion in Model.Notificaciones.Elementos)
+        {
+            <li class="notificacion @(notificacion.Leida ? "leida" : "sin-leer")">
+                <i class="bi @Icono(notificacion.Tipo) notificacion-icono" aria-hidden="true"></i>
+                <div class="notificacion-cuerpo">
+                    <p class="notificacion-mensaje">
+                        @notificacion.Mensaje
+                        @if (!notificacion.Leida)
+                        {
+                            <span class="badge text-bg-primary ms-1">Nueva</span>
+                        }
+                    </p>
+                    <p class="notificacion-fecha">@notificacion.Fecha.ToString("dd/MM/yyyy HH:mm")</p>
+                </div>
+                @if (!notificacion.Leida)
+                {
+                    <form asp-action="MarcarLeida" method="post" class="notificacion-accion">
+                        <input type="hidden" name="id" value="@notificacion.Id" />
+                        <input type="hidden" name="soloSinLeer" value="@(Model.SoloSinLeer ? "true" : "false")" />
+                        <input type="hidden" name="pagina" value="@Model.Notificaciones.Pagina" />
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Marcar como leída</button>
+                    </form>
+                }
+                else
+                {
+                    <span class="notificacion-accion text-muted small">Leída</span>
+                }
+            </li>
+        }
+    </ul>
+}
+
+<partial name="_Paginacion" model="paginacion" />

@@ -25,8 +25,10 @@ public static class AccionesAuditoria
     public const string PacienteActivado = "PACIENTE_ACTIVADO";
     public const string PacienteDesactivado = "PACIENTE_DESACTIVADO";
 
-    // Citas (RF-08, RF-11): se auditan crear, cancelar y reprogramar. El detalle lleva paciente, médico y hora (datos ficticios, RNF-03).
+    // Citas (RF-08, RF-11): se auditan crear, cancelar y reprogramar. El detalle lleva paciente, médico y hora; al reprogramar, también el horario anterior (datos ficticios, RNF-03).
     public const string CitaCreada = "CITA_CREADA";
+    public const string CitaCancelada = "CITA_CANCELADA";
+    public const string CitaReprogramada = "CITA_REPROGRAMADA";
 
     // Catálogo de especialidades (RF-06): se auditan las bajas y reactivaciones
     public const string EspecialidadActivada = "ESPECIALIDAD_ACTIVADA";

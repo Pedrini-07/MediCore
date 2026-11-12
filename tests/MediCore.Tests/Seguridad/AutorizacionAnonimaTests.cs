@@ -24,6 +24,9 @@ public class AutorizacionAnonimaTests(MediCoreFactory fabrica) : IClassFixture<M
     [InlineData("/Pacientes")]
     [InlineData("/Citas")]
     [InlineData("/Citas/Programar?medicoId=1&inicio=2030-01-07T09:00")]
+    [InlineData("/Citas/Cancelar/1")]
+    [InlineData("/Citas/Reprogramar/1")]
+    [InlineData("/Notificaciones")]
     public async Task Las_rutas_protegidas_redirigen_al_login_si_no_hay_sesion(string ruta)
     {
         var respuesta = await CrearCliente().GetAsync(ruta);

@@ -1,0 +1,122 @@
+@model ReprogramarCitaViewModel
+@{
+    ViewData["Title"] = "Reprogramar cita";
+
+    var iso = System.Globalization.CultureInfo.InvariantCulture;
+    string Iso(DateOnly fecha) => fecha.ToString("yyyy-MM-dd", iso);
+
+    var diaActual = DateOnly.FromDateTime(Model.Cita.Inicio);
+    var libres = Model.Huecos.Count(h => h.Libre && !h.YaPaso);
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index" asp-route-medicoId="@Model.Cita.MedicoId" asp-route-fecha="@Iso(diaActual)"><i class="bi bi-arrow-left" aria-hidden="true"></i> Agenda</a>
+        <h1 class="h3">Reprogramar cita</h1>
+        <p class="subtitulo">Elige el nuevo día y hora. La cita sigue con el mismo médico.</p>
+    </div>
+</div>
+
+<section class="panel mb-3" aria-label="Cita actual">
+    <dl class="datos-cita mb-0">
+        <div><dt>Paciente</dt><dd>@Model.Cita.Paciente</dd></div>
+        <div><dt>Médico</dt><dd>@Model.Cita.Medico</dd></div>
+        <div><dt>Ahora está el</dt><dd>@DiasSemana.FechaLarga(diaActual), <span class="text-nowrap">@Model.Cita.Inicio.ToString("HH:mm") – @Model.Cita.Fin.ToString("HH:mm")</span></dd></div>
+    </dl>
+</section>
+
+@if (!Model.MedicoDisponible)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="status">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div>Este médico no puede recibir citas porque está de baja o su cuenta de usuario está desactivada, así que no se puede elegir un horario nuevo. Puedes cancelar la cita desde la agenda.</div>
+    </div>
+}
+
+<form method="get" asp-action="Reprogramar" asp-route-id="@Model.Cita.Id" class="filtros">
+    <div>
+        <label for="fecha" class="visually-hidden">Fecha</label>
+        <input type="date" id="fecha" name="fecha" value="@Iso(Model.Fecha)" class="form-control" />
+    </div>
+    <div class="d-flex align-items-center gap-1">
+        <button type="submit" class="btn btn-outline-secondary">Ver</button>
+    </div>
+</form>
+
+<div class="navegacion-dia" role="group" aria-label="Cambiar de día">
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Reprogramar" asp-route-id="@Model.Cita.Id" asp-route-fecha="@Iso(Model.Fecha.AddDays(-1))"><i class="bi bi-chevron-left" aria-hidden="true"></i> Día anterior</a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Reprogramar" asp-route-id="@Model.Cita.Id" asp-route-fecha="@Iso(Model.Hoy)">Hoy</a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Reprogramar" asp-route-id="@Model.Cita.Id" asp-route-fecha="@Iso(Model.Fecha.AddDays(1))">Día siguiente <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+</div>
+
+<section class="panel" aria-labelledby="titulo-dia">
+    <h2 class="h5 mb-1" id="titulo-dia">@DiasSemana.FechaLarga(Model.Fecha)</h2>
+    <p class="text-muted mb-3">
+        <strong>@Model.Cita.Medico</strong>
+        @if (Model.Huecos.Count > 0)
+        {
+            <span class="d-block small">@(libres == 1 ? "1 hora libre" : $"{libres} horas libres")</span>
+        }
+    </p>
+
+    @if (Model.Huecos.Count == 0)
+    {
+        <div class="vacio">
+            <i class="bi bi-calendar-x" aria-hidden="true"></i>
+            <p>Este médico no atiende los @DiasSemana.Nombre(Model.Fecha.DayOfWeek).ToLowerInvariant(). Prueba con otro día.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle tabla-agenda mb-0">
+                <thead>
+                    <tr>
+                        <th>Hora</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var hueco in Model.Huecos)
+                    {
+                        var esLaActual = hueco.Cita?.Id == Model.Cita.Id;
+                        var sePuedeElegir = hueco.Libre && !hueco.YaPaso && Model.MedicoDisponible;
+
+                        <tr class="@(hueco.YaPaso ? "fila-pasada" : "")">
+                            <td class="hora-cita">@hueco.Inicio.ToString("HH:mm") – @hueco.Fin.ToString("HH:mm")</td>
+                            <td>
+                                @if (esLaActual)
+                                {
+                                    <span class="badge text-bg-secondary">Horario actual</span>
+                                }
+                                else if (!hueco.Libre)
+                                {
+                                    <span class="badge text-bg-primary">Ocupado</span>
+                                }
+                                else if (hueco.YaPaso)
+                                {
+                                    <span class="text-muted">Ya pasó</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-light border">Libre</span>
+                                }
+                            </td>
+                            <td class="text-end celda-acciones">
+                                @if (sePuedeElegir)
+                                {
+                                    <form asp-action="Reprogramar" asp-route-id="@Model.Cita.Id" method="post" class="d-inline">
+                                        <input type="hidden" name="nuevoInicio" value="@hueco.Inicio.ToString("yyyy-MM-ddTHH:mm", iso)" />
+                                        <input type="hidden" name="version" value="@Model.Cita.Version" />
+                                        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-calendar-check" aria-hidden="true"></i> Mover a esta hora</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

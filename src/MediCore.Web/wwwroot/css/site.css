@@ -769,3 +769,59 @@ a { text-underline-offset: 0.2em; }
   color: var(--mc-tinta-suave);
 }
 .datos-cita dd { margin: 0; font-weight: 700; }
+
+/* ---------- Notificaciones (bandeja y contador del menú) ---------- */
+.contador-menu {
+  margin-left: auto;
+  min-width: 1.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--mc-petroleo);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+}
+.menu-enlace.activo .contador-menu { background: var(--mc-petroleo-oscuro); }
+
+.lista-notificaciones {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+.notificacion {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--mc-superficie);
+  border: 1px solid var(--mc-linea);
+  border-radius: var(--mc-radio-tarjeta);
+}
+/* Las pendientes se distinguen por una barra a la izquierda y el fondo suave, no solo por el color. */
+.notificacion.sin-leer {
+  border-left: 4px solid var(--mc-petroleo);
+  background: var(--mc-petroleo-suave);
+}
+.notificacion.leida { color: var(--mc-tinta-suave); }
+.notificacion-icono { font-size: 1.4rem; line-height: 1; color: var(--mc-petroleo); }
+.notificacion.leida .notificacion-icono { color: var(--mc-linea-fuerte); }
+.notificacion-cuerpo { flex: 1 1 auto; min-width: 0; }
+.notificacion-mensaje { margin: 0; font-weight: 700; }
+.notificacion.leida .notificacion-mensaje { font-weight: 450; }
+.notificacion-fecha { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--mc-tinta-suave); }
+.notificacion-accion { flex: 0 0 auto; margin: 0; }
+
+/* En celular el botón baja debajo del texto, alineado con él (el icono queda a la izquierda de ambos). */
+@media (max-width: 575.98px) {
+  .notificacion {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: 0.6rem 0.85rem;
+  }
+  .notificacion-accion { grid-column: 2; justify-self: start; }
+}

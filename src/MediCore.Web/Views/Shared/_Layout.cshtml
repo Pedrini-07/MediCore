@@ -71,6 +71,12 @@
                                         <i class="bi bi-house-door" aria-hidden="true"></i> Inicio
                                     </a>
                                 </li>
+                                <li>
+                                    <a class="menu-enlace@(Clase("Notificaciones"))" asp-controller="Notificaciones" asp-action="Index" aria-current="@Actual("Notificaciones")">
+                                        <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
+                                        @await Component.InvokeAsync("NotificacionesPendientes")
+                                    </a>
+                                </li>
                                 @if (veAgenda)
                                 {
                                     <li>

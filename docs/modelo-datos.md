@@ -35,13 +35,13 @@ erDiagram
 | **AspNetUsers** (Identity) | ✅ | Email, PasswordHash, `NombreCompleto`, `Activo` | PK Id. Correo único. Un rol por usuario (AspNetUserRoles) |
 | **AspNetRoles** (Identity) | ✅ | Name | Seis roles sembrados al arrancar |
 | **Auditoria** | ✅ | Id, UsuarioId?, Accion, Entidad, EntidadId?, Fecha, Detalle? | PK Id (bigint). FK UsuarioId → AspNetUsers (Restrict). Índices: Fecha; (Entidad, EntidadId) |
-| **Notificaciones** | ✅ | Id, UsuarioDestinoId, Tipo, Mensaje, Fecha, Leida, ClaveDeduplicacion?, EntidadTipo?, EntidadId? | PK Id (bigint). FK UsuarioDestinoId → AspNetUsers. **Índice único filtrado** (UsuarioDestinoId, ClaveDeduplicacion) donde `Leida = 0` y clave no nula (RN-06) |
+| **Notificaciones** | ✅ | Id, UsuarioDestinoId, Tipo, Mensaje, Fecha, Leida, ClaveDeduplicacion?, EntidadTipo?, EntidadId? | PK Id (bigint). FK UsuarioDestinoId → AspNetUsers. **Índice único filtrado** (UsuarioDestinoId, ClaveDeduplicacion) donde `Leida = 0` y clave no nula (RN-06). Desde la 2B se llena con avisos de citas (`CITA_PROGRAMADA`, `CITA_CANCELADA`, `CITA_REPROGRAMADA`; EntidadTipo `Cita`, EntidadId = id de la cita) y la bandeja las lista y marca como leídas |
 | **Especialidades** | ✅ | Id, Nombre (máx. 100), Activa | PK Id. Índice único en Nombre (RF-06). Baja lógica con `Activa` |
 | **Medicos** | ✅ | Id, UsuarioId, Activo | **Índice único** en UsuarioId (1 usuario = 1 médico). FK a AspNetUsers (Restrict). Nombre y correo se leen del usuario. Baja lógica |
 | **MedicoEspecialidades** | ✅ | MedicoId, EspecialidadId | **Clave primaria compuesta** (MedicoId, EspecialidadId): no se repite una especialidad en un médico. FK a Medicos (Cascade) y a Especialidades (Restrict). Índice en EspecialidadId. Un médico activo tiene al menos una (lo exige el servicio) |
 | **HorariosMedico** | ✅ | Id, MedicoId, DiaSemana (0 = domingo … 6 = sábado), HoraInicio, HoraFin (`time(0)`) | FK a Medicos (Cascade). CHECK HoraFin > HoraInicio y DiaSemana entre 0 y 6. **Índice único** (MedicoId, DiaSemana, HoraInicio). Varios bloques por día |
 | **Pacientes** | ✅ | Id, Nombre (máx. 80), Apellidos (máx. 100), FechaNacimiento (`date`), Telefono (máx. 20), Correo? (máx. 256), Activo | PK Id. CHECK Nombre, Apellidos y Teléfono no vacíos y FechaNacimiento ≥ 1900-01-01. Índice **no único** (Apellidos, Nombre) para ordenar y buscar. **Sin índice único a propósito**: se permiten homónimos. Baja lógica. La edad no se guarda |
-| **Citas** | ✅ | Id, PacienteId, MedicoId, Inicio, Fin (`datetime2(0)`), Estado (texto: Programada, Cancelada, Atendida), FechaCreacion, CreadaPorId, RowVersion | FKs a Pacientes, Medicos y AspNetUsers (todas Restrict: nada se borra). CHECK Fin > Inicio y CHECK de Estado (solo los tres valores). **Índice único filtrado** `UX_Citas_MedicoId_Inicio_Programada` en (MedicoId, Inicio) donde Estado = 'Programada' (RN-01): una cancelada libera su horario. Índice no único (PacienteId, Inicio). `RowVersion` queda listo para detectar ediciones simultáneas al cancelar y reprogramar (2B) |
+| **Citas** | ✅ | Id, PacienteId, MedicoId, Inicio, Fin (`datetime2(0)`), Estado (texto: Programada, Cancelada, Atendida), FechaCreacion, CreadaPorId, RowVersion | FKs a Pacientes, Medicos y AspNetUsers (todas Restrict: nada se borra). CHECK Fin > Inicio y CHECK de Estado (solo los tres valores). **Índice único filtrado** `UX_Citas_MedicoId_Inicio_Programada` en (MedicoId, Inicio) donde Estado = 'Programada' (RN-01): una cancelada libera su horario. Índice no único (PacienteId, Inicio). `RowVersion` detecta ediciones simultáneas: al cancelar o reprogramar solo se guarda si la cita sigue como la vio la persona (T-31, 2B) |
 | **Consultas** | ⏳ | Id, CitaId, Notas, FechaRegistro | **CitaId único** (RN-02) |
 | **Diagnosticos** | ⏳ | Id, ConsultaId, Descripcion | FK a Consultas |
 | **Habitaciones** | ⏳ | Id, Codigo, Tipo, Activa | Codigo único |
@@ -77,9 +77,9 @@ erDiagram
 | RN-02 Una consulta por cita | ConsultaService | UNIQUE en CitaId | ⏳ Etapa 3 |
 | RN-03 Una cama, una hospitalización activa | Ingreso y egreso en transacción | Índice único filtrado | ⏳ Etapa 4 |
 | RN-04 / RN-05 Stock por lote, no negativo, sin lotes vencidos | InventarioService | CHECK Cantidad ≠ 0 | ⏳ Etapa 5 |
-| RN-06 Notificaciones sin duplicados | NotificacionService | Índice único filtrado | ✅ Etapa 0 |
+| RN-06 Notificaciones sin duplicados | NotificacionService | Índice único filtrado | ✅ Etapa 0 (y la clave de los avisos de cita, en 2B) |
 | RN-07 Permisos por rol | Política global + `[Authorize(Roles)]` por acción | — | ✅ Anónimos (Etapa 0); ✅ Usuarios, Especialidades, Médicos y Pacientes por rol; guardián por reflexión (1A, 1B y 1C). Los demás módulos se suman al crearse |
-| RN-08 Auditoría de acciones críticas | AuditService | — | ✅ Etapa 0 (servicio y login fallido); ✅ 1A (usuarios y bajas de especialidades); ✅ 1B (alta, cambio de especialidad y baja de médicos); ✅ 1C (alta, baja y reactivación de pacientes) |
+| RN-08 Auditoría de acciones críticas | AuditService | — | ✅ Etapa 0 (servicio y login fallido); ✅ 1A (usuarios y bajas de especialidades); ✅ 1B (alta, cambio de especialidad y baja de médicos); ✅ 1C (alta, baja y reactivación de pacientes); ✅ 2A y 2B (crear, cancelar y reprogramar citas) |
 | Especialidad: nombre único | EspecialidadService (revisa antes de guardar) | Índice único en `Nombre` | ✅ 1A |
 | Un solo administrador no puede quedarse sin acceso | UsuarioService (no desactivarse ni cambiarse el rol) | — | ✅ 1A |
 | Un usuario, un perfil de médico (RF-05) | MedicoService (revisa antes y traduce el choque simultáneo en un mensaje) | Índice único en `UsuarioId` | ✅ 1B |
@@ -92,5 +92,9 @@ erDiagram
 | Solo Recepción registra, edita y da de baja pacientes (RN-07) | `[Authorize(Roles = Recepcion)]` en cada acción de escritura | — | ✅ 1C |
 | Solo Recepción programa citas; Administrador y Médico solo consultan el calendario, y el Médico solo ve el suyo (RN-07) | `[Authorize(Roles)]` por acción; `CitasController` ignora el médico pedido si quien consulta es Médico | — | ✅ 2A |
 | Solo pacientes activos y médicos disponibles (activo y con cuenta activa) reciben citas nuevas | CitaService | — | ✅ 2A |
+| Cancelar y reprogramar (RF-11): solo citas Programadas que no han empezado; reprogramar sigue las reglas de programar y exige médico disponible; cancelar no | CitaService (misma validación de horario que programar; transacción; audita `CITA_CANCELADA` y `CITA_REPROGRAMADA` con el horario anterior) | `RowVersion` (huella de la cita) e índice único filtrado de RN-01 | ✅ 2B (incluye cancelar contra reprogramar y dos citas al mismo hueco, simultáneas) |
+| Solo Recepción cancela y reprograma (RN-07) | `[Authorize(Roles = Recepcion)]` en cada acción | — | ✅ 2B |
+| El médico recibe un aviso al programarle, cancelarle o moverle una cita (RF-13), sin datos clínicos, en la misma transacción que el cambio | CitaService + NotificacionService | Índice único filtrado de RN-06 | ✅ 2B |
+| Cada persona ve y marca solo sus notificaciones (RF-30 mínimo) | NotificacionService (filtra por el usuario con sesión; una ajena "no existe") | — | ✅ 2B |
 | No se da de baja a un médico ni a un paciente con citas programadas a futuro, ni se quita un bloque de horario con citas por venir dentro | MedicoService, PacienteService y HorarioMedicoService (cuentan las citas `Programada` con inicio desde ahora y explican qué hacer) | — | ✅ 2A |
 | Dar de baja a un paciente con hospitalización activa | Se define en la Etapa 4 (esa tabla todavía no existe) | — | ⏳ Etapa 4 |

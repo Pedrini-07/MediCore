@@ -1,6 +1,6 @@
 # Registro de decisiones
 
-Última actualización: 11 de noviembre de 2026 (Etapa 1 terminada y fusionada a `main`; Etapa 2A, programar citas y calendario, escrita y en verificación; sigue la 2B: cancelar, reprogramar y notificaciones).
+Última actualización: 12 de noviembre de 2026 (Etapas 1 y 2A terminadas; Etapa 2B, cancelar y reprogramar citas, avisos al médico y bandeja de notificaciones, escrita y en verificación; sigue la Etapa 3: consultas).
 Fuente de requisitos: *MediCore – Documento de análisis*. Este registro anota **cómo** se decidió lo que el documento deja abierto.
 Cualquier decisión puede revertirse; se documenta aquí para no volver a discutirla.
 
@@ -45,6 +45,8 @@ Cualquier decisión puede revertirse; se documenta aquí para no volver a discut
 | T-28 | Diseño de la interfaz: **menú lateral con iconos**, tipografía **Atkinson Hyperlegible Next**, **Bootstrap Icons**, paleta petróleo y un login centrado con su propio diseño (`_LayoutLogin`). Todo local en `wwwroot/lib` | Pedido de Pedro el 9 de noviembre: más cómodo a la vista, con iconos, letras más fuertes, login centrado y sin la barra superior. El menú lateral escala mejor que una barra superior al sumar módulos (pacientes, agenda, hospitalización, farmacia, dashboard) y en celular se vuelve un cajón que se abre con un botón. Atkinson Hyperlegible Next fue diseñada para distinguir bien cada letra y número (el cero lleva una barra para no confundirlo con la O), útil en nombres, dosis y lotes; se usa en peso 450 para el texto y 700-800 para títulos y botones. Los estilos propios están en `site.css` como variables CSS que sobrescriben las de Bootstrap: la identidad se cambia en un solo lugar. Los iconos y la fuente son archivos locales por RNF-10 y una prueba lo verifica. No cambia permisos ni reglas de negocio, solo la presentación | Mantener la barra superior; Font Awesome, Google Fonts o un CDN (no funcionan sin internet); una tipografía sin rasgos de legibilidad |
 | T-29 | **Programar una cita** revisa todo y guarda en **una sola transacción serializable**, respaldada por un **índice único filtrado** (`MedicoId`, `Inicio`) donde `Estado = 'Programada'`. Si dos personas reservan la misma hora a la vez, una gana y la otra recibe el mensaje normal de "horario ocupado" | RN-01. Revisar "¿está libre?" y después guardar deja un hueco de tiempo entre las dos cosas en el que otra persona puede guardar primero. La transacción serializable hace que SQL Server ponga a una a esperar (o la elija como "víctima" de un bloqueo mutuo, error 1205); el índice único es la última defensa (errores 2601 y 2627). El servicio traduce esos tres errores en el mismo mensaje que el empalme normal, y cualquier otro error sí sale como error. Una prueba lanza 6 reservas simultáneas de la misma hora y exige exactamente una cita y una auditoría. Como todas las citas duran lo mismo y empiezan en punto o y media, el índice sobre el inicio cubre todos los empalmes que el servicio puede crear | Solo el índice único (el error de la base no es amigable ni cubre citas fuera de la cuadrícula); un candado en memoria de la aplicación (no sirve con más de un servidor y se olvida al reiniciar); `RowVersion` en una fila "médico-día" |
 | T-30 | El **estado de la cita** se guarda como **texto** (`Programada`, `Cancelada`, `Atendida`) con un CHECK que solo admite esos tres valores; las canceladas **no se borran** | Al leer la tabla `Citas` se entiende sin saber que "2" significa cancelada, y el CHECK impide valores inventados. Conservar la cita cancelada mantiene el historial y la auditoría; el índice filtrado de T-29 hace que no ocupe horario | Guardar el número del `enum`; borrar las canceladas |
+| T-31 | **Cancelar y reprogramar** usan una "huella" de la cita (`RowVersion`, concurrencia optimista) además de la transacción. La pantalla lleva la huella de la cita tal como se vio; al guardar, el `UPDATE` solo se aplica si la fila sigue igual. Reprogramar, además, revisa el nuevo horario en una transacción serializable como T-29 | Una persona puede tener abierta la confirmación de cancelar mientras otra ya movió o canceló esa cita: sin la huella, la segunda operación pisaría a la primera sin avisar. Con ella gana la primera y la otra recibe "la cita cambió mientras la revisabas". Las carreras entre dos operaciones (cancelar contra reprogramar, o dos citas al mismo hueco) se traducen en mensajes normales, nunca en una pantalla de error; pruebas con operaciones simultáneas exigen exactamente un ganador y un solo aviso y una sola auditoría. La huella viaja como texto en base 64 y el servidor exige que mida exactamente 8 bytes (lo que mide un `rowversion`): cualquier otra cosa se rechaza antes de tocar la base de datos | Solo la transacción (no detecta que la persona revisó una versión vieja); un candado en memoria; "la última escritura gana" |
+| T-32 | La **bandeja de notificaciones** filtra **siempre por el usuario con sesión** en el servicio (no por lo que diga la dirección). El contador del menú es un *ViewComponent* | Evita que alguien lea o marque las notificaciones de otra persona conociendo su número (IDOR): ver y marcar buscan por Id **y** destinatario, y una ajena responde "no existe" igual que una inexistente. El menú está en el layout, que no tiene controlador propio; un *ViewComponent* le pone el contador sin que cada pantalla tenga que calcularlo (una consulta `COUNT` por página) | Que cada controlador pase el contador a su vista; consultar por Id sin revisar al destinatario |
 
 ## 3. Matriz de permisos (RN-07)
 
@@ -70,7 +72,7 @@ Decisiones propias (el documento no las define): el Administrador consulta Pacie
 ## 4. Reglas implícitas y valores por defecto aprobados
 
 - Citas de **30 minutos** (configurable); se guardan Inicio y Fin. Varios bloques horarios por día; sin vacaciones ni festivos en V1.
-- Agenda (RF-08, RF-09, RF-12; decidido el 11 de noviembre; la 2A implementa programar y el calendario, la 2B cancelar, reprogramar y notificaciones):
+- Agenda (RF-08, RF-09, RF-11, RF-12, RF-13; decidido el 11 de noviembre; la 2A implementó programar y el calendario, la 2B cancelar, reprogramar y notificaciones):
   - Estados de una cita: **Programada**, **Cancelada** y **Atendida** (los tres que menciona el dashboard, RF-31). No hay "no asistió" ni otros.
   - Solo **Recepción** programa, cancela y reprograma; Administrador y Médico solo ven (el médico, únicamente sus citas).
   - No se programan citas **en el pasado**. La hora debe caer en la cuadrícula de 30 minutos (en punto o y media) y la cita entera debe
@@ -82,11 +84,22 @@ Decisiones propias (el documento no las define): el Administrador consulta Pacie
     si hay citas **programadas a futuro** que dependen de ello; el mensaje dice cuántas son y que primero se cancelan o reprograman.
     "Futura" = estado Programada con inicio de este momento en adelante. En el bloque de horario solo cuentan las citas que caen dentro del bloque.
     Desactivar la **cuenta de usuario** de un médico no se bloquea (es reversible y el perfil sigue activo; ver "Cuenta desactivada").
-  - Notificaciones (RF-13, entra en la 2B): se avisa al **médico** de la cita cuando se programa, cancela o reprograma. Se leen en una
-    **bandeja mínima** (lista simple y contador en el menú), que es una versión reducida de RF-30.
+  - **Cancelar** (RF-11, 2B): la cita pasa a `Cancelada` (no se borra), su horario queda libre, se audita (`CITA_CANCELADA`, con paciente, médico y hora) y se
+    avisa al médico. Antes de cancelar hay una pantalla de confirmación con los datos de la cita. No se pide motivo (el documento no lo pide).
+  - **Reprogramar** (RF-11, 2B): se mueve la **misma cita** a otro día y hora **con el mismo médico** (si hay que cambiar de médico se cancela y se programa otra). Sigue las
+    reglas de programar (cuadrícula de 30 minutos, no pasado, dentro de un bloque del horario, sin empalme, médico disponible); el horario anterior queda libre,
+    se audita (`CITA_REPROGRAMADA`, con el horario anterior y el nuevo) y se avisa al médico. Elegir el mismo horario en el que ya está se rechaza.
+  - **Qué citas se pueden cancelar o reprogramar** (valor por defecto propuesto el 12 de noviembre, a confirmar): solo las `Programada` que **todavía no empiezan** (inicio de este momento en
+    adelante, la misma idea de "futura" que usan las bajas). Una cancelada, una atendida o una que ya empezó se rechaza con el motivo, y el calendario ni siquiera ofrece los botones.
+    **Cancelar no exige que el médico esté disponible** (si no, una baja bloqueada por citas futuras no tendría salida); **reprogramar sí**, porque equivale a darle una cita nueva.
+  - Si dos personas tocan la misma cita a la vez (una cancela mientras otra reprograma, o dos recepcionistas la mueven), gana la primera y la otra recibe "la cita cambió mientras la revisabas" (T-31).
+  - Notificaciones (RF-13, 2B): se avisa al **médico** de la cita cuando se **programa, cancela o reprograma** (`CITA_PROGRAMADA`, `CITA_CANCELADA`, `CITA_REPROGRAMADA`). El aviso se crea en la
+    **misma transacción** que el cambio (si el cambio falla, no queda aviso) y solo dice quién y cuándo, sin datos clínicos (RNF-03). Se leen en una **bandeja mínima** (RF-30 reducido): lista de las
+    propias, filtro "sin leer", marcar una o todas como leídas y un contador junto a "Notificaciones" en el menú. Cada persona ve y toca **solo las suyas**: el servicio siempre filtra por el
+    usuario con sesión, y pedir la de otra persona responde "no existe" (T-32). Los seis roles tienen bandeja. Cada cambio de horario de una cita es un aviso distinto (la clave de RN-06 incluye el nuevo horario), para que el médico no se quede con un aviso viejo sin leer que ya no es cierto.
   - Programar se hace en **dos pasos**: en el calendario se elige médico, día y una hora libre; después se busca y elige al paciente (solo se ofrecen activos).
     Se audita la creación (`CITA_CREADA`, con paciente, médico y hora). Ver T-29 y T-30.
-- Reprogramar **modifica la misma cita** y registra en auditoría el horario anterior.
+- Reprogramar **modifica la misma cita** y registra en auditoría el horario anterior (detalle completo en "Agenda", arriba).
 - La cita pasa a "Atendida" al registrar su consulta.
 - Un paciente no puede tener dos hospitalizaciones activas a la vez.
 - El médico solo ve sus propias consultas.
@@ -148,7 +161,7 @@ farmacia con lotes y movimientos, alertas de inventario, dashboard (RF-31, RF-32
 
 **Si sobra tiempo (en este orden):** RF-29 sin duplicados completo (puede subir al núcleo, ver abajo), RF-10 horarios alternativos
 (se decidió el 11 de noviembre dejarlo después del núcleo, aunque CU-04 lo menciona), RF-15 diagnósticos, bandeja de notificaciones
-completa (RF-30; la mínima entra con RF-13 en la Etapa 2B), reportes (RF-33), pantalla de auditoría (CU-12).
+completa (RF-30; la mínima ya está desde la Etapa 2B: lista, filtro "sin leer", marcar como leída y contador), reportes (RF-33), pantalla de auditoría (CU-12).
 
 ## 6. Pendientes por confirmar
 
@@ -159,6 +172,8 @@ completa (RF-30; la mínima entra con RF-13 en la Etapa 2B), reportes (RF-33), p
 5. ~~Citas futuras al eliminar un bloque de horario o dar de baja a un médico o paciente.~~ **Resuelto el 11 de noviembre: se bloquea**
    (sección 4, "Agenda"). Queda pendiente la misma pregunta para dar de baja a un paciente con una **hospitalización activa** (Etapa 4).
 6. Sección 1.1 del análisis (validación del problema), responsable de cada riesgo y estructura de reporte: siguen en blanco en el documento.
+7. **Citas que pasaron sin atenderse (a decidir en la Etapa 3 o 6).** El documento solo define tres estados (Programada, Atendida, Cancelada). Una cita Programada cuya hora ya pasó y nunca se atendió sigue como "Programada" (ya no se puede cancelar ni reprogramar). Hay que decidir si eso es aceptable o si el dashboard (RF-31) la cuenta de otra forma; no se agregó un estado "no asistió" para no cambiar el alcance.
+8. **Confirmar los valores por defecto de la 2B** (sección 4, "Agenda"): solo se cancela o reprograma una cita que todavía no empieza; reprogramar conserva al mismo médico; no se pide motivo de cancelación; y programar también avisa al médico (RF-13 dice "cambios de una cita").
 
 ## 7. Deuda técnica conocida
 
@@ -174,7 +189,6 @@ completa (RF-30; la mínima entra con RF-13 en la Etapa 2B), reportes (RF-33), p
   cierra con una transacción serializable como la de las citas (T-29), que los horarios todavía no usan.
 - Las tablas de listado se desplazan horizontalmente dentro de su contenedor cuando la pantalla es angosta (menos de unos 1400 px, y en celular); no se convierten en tarjetas. Es una interfaz pensada para escritorio; si la demo se hiciera en celular, se reestructura.
 - Dar de baja a un paciente no revisa si tiene una hospitalización activa (la tabla llegará en la Etapa 4); en el código hay un comentario en `PacienteService.CambiarEstadoAsync` que marca el lugar.
-- Hasta que exista la 2B (cancelar y reprogramar), una baja bloqueada por citas futuras no tiene salida desde la interfaz: el mensaje manda a cancelarlas o reprogramarlas, pero esas pantallas todavía no existen.
 - Una baja (de médico, de paciente o de bloque) y una cita nueva que ocurran en el mismo instante podrían cruzarse: programar revisa dentro de su transacción serializable, pero la baja revisa las citas sin bloquearlas. Probabilidad despreciable para el prototipo.
 - Endurecimiento previo a la demo: cabeceras de seguridad HTTP, revisión de mensajes de error y de dependencias.
 - Auditar también los inicios de sesión exitosos y los cierres de sesión no está definido en el documento; hoy solo se registran los fallidos.

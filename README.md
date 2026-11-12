@@ -95,8 +95,8 @@ tests/MediCore.Tests/  pruebas xUnit
 | &nbsp;&nbsp;1B. Médicos (RF-05) y horarios (RF-07), con varias especialidades por médico y rediseño visual | Terminada |
 | &nbsp;&nbsp;1C. Pacientes (RF-04) | Terminada |
 | 2. Agenda | En desarrollo |
-| &nbsp;&nbsp;2A. Programar citas (RF-08, RF-09) y calendario por médico y día (RF-12) | En verificación |
-| &nbsp;&nbsp;2B. Cancelar y reprogramar (RF-11), avisos al médico (RF-13) y bandeja mínima | Pendiente |
+| &nbsp;&nbsp;2A. Programar citas (RF-08, RF-09) y calendario por médico y día (RF-12) | Terminada |
+| &nbsp;&nbsp;2B. Cancelar y reprogramar (RF-11), avisos al médico (RF-13) y bandeja mínima | En verificación |
 | 3. Consultas | Pendiente |
 | 4. Hospitalización | Pendiente |
 | 5. Farmacia y alertas | Pendiente |

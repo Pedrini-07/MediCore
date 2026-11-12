@@ -18,6 +18,7 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         "/Medicos", "/Medicos/Create",
         "/Pacientes", "/Pacientes/Create",
         "/Citas",
+        "/Notificaciones",
     ];
 
     private static readonly Dictionary<string, string[]> RutasPermitidas = new()
@@ -29,13 +30,15 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
             "/Medicos", "/Medicos/Create",
             "/Pacientes",
             "/Citas",
+            "/Notificaciones",
         ],
         // Recepción es la única que registra pacientes y programa citas; consulta médicos y especialidades.
-        [Roles.Recepcion] = ["/Especialidades", "/Medicos", "/Pacientes", "/Pacientes/Create", "/Citas"],
-        [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes", "/Citas"],
-        [Roles.Enfermeria] = ["/Pacientes"],
-        [Roles.Farmacia] = [],
-        [Roles.Direccion] = [],
+        // La bandeja de notificaciones es de cada persona: los seis roles entran, y cada quien ve solo las suyas.
+        [Roles.Recepcion] = ["/Especialidades", "/Medicos", "/Pacientes", "/Pacientes/Create", "/Citas", "/Notificaciones"],
+        [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes", "/Citas", "/Notificaciones"],
+        [Roles.Enfermeria] = ["/Pacientes", "/Notificaciones"],
+        [Roles.Farmacia] = ["/Notificaciones"],
+        [Roles.Direccion] = ["/Notificaciones"],
     };
 
     private static bool EsAccesoDenegado(HttpResponseMessage respuesta) =>
@@ -169,6 +172,31 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
 
         Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir la pantalla de programar, pero recibió {(int)pantalla.StatusCode}.");
         Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a /Citas/Programar, pero recibió {(int)envio.StatusCode}.");
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_Recepcion_puede_cancelar_y_reprogramar_citas(string rol)
+    {
+        // Mismo criterio que programar (RF-11): solo Recepción modifica citas. La autorización se revisa antes de buscar la cita,
+        // así que sirven ids que no existen y no se puede averiguar si una cita existe.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        var rutas = new[] { "/Citas/Cancelar/1", "/Citas/Reprogramar/1" };
+
+        foreach (var ruta in rutas)
+        {
+            var pantalla = await cliente.GetAsync(ruta);
+            var envio = await cliente.PostAsync(ruta, new FormUrlEncodedContent([]));
+
+            Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
+            Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)envio.StatusCode}.");
+        }
     }
 
     [Theory]

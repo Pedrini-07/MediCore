@@ -4,6 +4,7 @@ using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Auditoria;
 using MediCore.Web.Services.Citas;
 using MediCore.Web.Services.Comunes;
+using MediCore.Web.Services.Notificaciones;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,7 +26,7 @@ public class CitaServiceTests(TestDatabase db) : IClassFixture<TestDatabase>
     private static DateTime LunesA(int hora, int minuto = 0) => Lunes.AddHours(hora).AddMinutes(minuto);
 
     private static CitaService Servicio(AppDbContext contexto) =>
-        new(contexto, new AuditService(contexto, Reloj), Reloj);
+        new(contexto, new AuditService(contexto, Reloj), new NotificacionService(contexto, Reloj), Reloj);
 
     /// <summary>Lo que necesita casi cada prueba: quién programa, un paciente activo y un médico activo con su horario.</summary>
     private sealed record Escenario(string ActorId, int PacienteId, int MedicoId, string MarcaPaciente);
