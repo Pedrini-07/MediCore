@@ -1,0 +1,148 @@
+@model EditarHabitacionViewModel
+@using MediCore.Web.Data.Configurations
+@{
+    var detalle = Model.Detalle!;
+    ViewData["Title"] = $"Habitación {detalle.Codigo}";
+}
+
+<div class="encabezado-pagina">
+    <div>
+        @if (detalle.Activa)
+        {
+            <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Habitaciones</a>
+        }
+        else
+        {
+            @* Una habitación de baja no sale en la lista normal: se vuelve a la lista que sí la incluye. *@
+            <a class="enlace-volver" asp-action="Index" asp-route-incluirInactivas="true"><i class="bi bi-arrow-left" aria-hidden="true"></i> Habitaciones</a>
+        }
+        <h1 class="h3">
+            Habitación @detalle.Codigo
+            @if (detalle.Activa)
+            {
+                <span class="badge text-bg-success align-middle fs-6">Activa</span>
+            }
+            else
+            {
+                <span class="badge text-bg-secondary align-middle fs-6">De baja</span>
+            }
+        </h1>
+        <p class="subtitulo">@detalle.TipoTexto</p>
+    </div>
+</div>
+
+<partial name="_ErroresDelFormulario" />
+
+<div class="row g-3">
+    <div class="col-12 col-xl-5">
+        <section class="panel" aria-labelledby="titulo-datos">
+            <h2 class="h5 mb-3" id="titulo-datos">Datos de la habitación</h2>
+            <form asp-action="Editar" asp-route-id="@detalle.Id" method="post" novalidate>
+                <input asp-for="Id" type="hidden" />
+                <partial name="_CamposHabitacion" model="Model" />
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar cambios</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div class="col-12 col-xl-7">
+        <section class="panel" aria-labelledby="titulo-camas">
+            <h2 class="h5 mb-3" id="titulo-camas">Camas</h2>
+
+            @if (!detalle.Activa)
+            {
+                <div class="alert alert-secondary" role="note">
+                    Esta habitación está de baja, así que todas sus camas están fuera de servicio. Actívala desde la lista de habitaciones para volver a usarlas.
+                </div>
+            }
+
+            @if (detalle.Camas.Count == 0)
+            {
+                <div class="vacio">
+                    <i class="bi bi-inbox" aria-hidden="true"></i>
+                    <p>Esta habitación todavía no tiene camas. Agrega la primera aquí abajo.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Cama</th>
+                                <th>Estado</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var cama in detalle.Camas)
+                            {
+                                var estado = detalle.EstadoDe(cama);
+                                <tr>
+                                    <td class="fw-bold">@DescripcionDeCama.Nombre(detalle.Codigo, cama.Codigo)</td>
+                                    <td>
+                                        @if (estado == EstadoDeCama.Libre)
+                                        {
+                                            <span class="badge text-bg-success">Libre</span>
+                                        }
+                                        else if (estado == EstadoDeCama.Ocupada)
+                                        {
+                                            <span class="badge text-bg-info">Ocupada</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-secondary">Fuera de servicio</span>
+                                        }
+                                    </td>
+                                    <td class="text-end celda-acciones">
+                                        <div class="acciones-fila">
+                                            <a class="btn btn-sm btn-outline-primary" asp-action="EditarCama" asp-route-id="@cama.Id"><i class="bi bi-pencil" aria-hidden="true"></i> Cambiar código</a>
+
+                                            @if (!cama.Activa)
+                                            {
+                                                <form asp-action="CambiarEstadoCama" asp-route-id="@cama.Id" method="post" class="d-inline">
+                                                    <input type="hidden" name="activa" value="true" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Poner en servicio</button>
+                                                </form>
+                                            }
+                                            else if (cama.Ocupada)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled
+                                                        title="Tiene un paciente hospitalizado: registra primero su egreso.">
+                                                    <i class="bi bi-slash-circle" aria-hidden="true"></i> Sacar de servicio
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="CambiarEstadoCama" asp-route-id="@cama.Id" method="post" class="d-inline"
+                                                      onsubmit="return confirm('¿Sacar esta cama de servicio? No se podrá ingresar a nadie en ella.');">
+                                                    <input type="hidden" name="activa" value="false" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-slash-circle" aria-hidden="true"></i> Sacar de servicio</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <form asp-action="AgregarCama" asp-route-id="@detalle.Id" method="post" class="row g-2 align-items-end mt-2">
+                <div class="col-12 col-sm">
+                    <label for="codigo" class="form-label">Código de la nueva cama</label>
+                    <input type="text" id="codigo" name="codigo" class="form-control" maxlength="@CamaConfiguration.LongitudMaximaCodigo"
+                           autocomplete="off" aria-describedby="ayuda-cama" />
+                    <div id="ayuda-cama" class="form-text">Por ejemplo: A, B o 1. Se verá como «@detalle.Codigo-A».</div>
+                </div>
+                <div class="col-12 col-sm-auto">
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar cama</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>

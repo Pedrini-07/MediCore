@@ -1,0 +1,35 @@
+@model DetalleDeHospitalizacion
+@using System.Globalization
+@{
+    ViewData["Title"] = "Registrar egreso";
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Tablero de camas</a>
+        <h1 class="h3">Registrar egreso</h1>
+        <p class="subtitulo">Revisa los datos antes de confirmar.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-8 col-xxl-6">
+        <section class="panel mb-3" aria-label="Datos de la hospitalización">
+            <dl class="datos-cita mb-0">
+                <div><dt>Paciente</dt><dd>@Model.Paciente</dd></div>
+                <div><dt>Cama</dt><dd>@Model.CamaNombre</dd></div>
+                <div><dt>Ingresó</dt><dd>@Model.FechaIngreso.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</dd></div>
+            </dl>
+        </section>
+
+        <div class="alert alert-info d-flex align-items-start gap-2" role="note">
+            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+            <div>El egreso se registra con la fecha y la hora de este momento, y la cama @Model.CamaNombre queda libre.</div>
+        </div>
+
+        <form asp-action="Egresar" asp-route-id="@Model.Id" method="post" class="acciones-formulario">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Confirmar egreso</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+        </form>
+    </div>
+</div>

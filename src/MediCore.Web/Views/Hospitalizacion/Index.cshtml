@@ -1,0 +1,135 @@
+@model TableroDeCamas
+@using System.Globalization
+@{
+    ViewData["Title"] = "Hospitalización";
+    var esAdministrador = User.IsInRole(Roles.Administrador);
+    var ocupacion = Model.Ocupacion;
+    var porcentaje = ocupacion.Porcentaje.ToString("0.0", CultureInfo.InvariantCulture);
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 class="h3">Hospitalización</h1>
+        <p class="subtitulo">Camas libres, ocupadas y fuera de servicio. Desde aquí se ingresa y se da de alta a los pacientes.</p>
+    </div>
+    @if (esAdministrador)
+    {
+        <a class="btn btn-outline-secondary" asp-controller="Habitaciones" asp-action="Index"><i class="bi bi-door-open" aria-hidden="true"></i> Administrar habitaciones</a>
+    }
+</div>
+
+<section class="panel mb-3" aria-labelledby="titulo-ocupacion">
+    <div class="ocupacion">
+        <div>
+            <h2 class="h6 mb-1" id="titulo-ocupacion">Ocupación de camas</h2>
+            <p class="ocupacion-cifra mb-0">@porcentaje %</p>
+            <p class="text-muted small mb-0">@ocupacion.Ocupadas de @ocupacion.EnServicio camas en servicio</p>
+        </div>
+        <div class="progress ocupacion-barra" role="progressbar" aria-label="Porcentaje de ocupación de camas"
+             aria-valuenow="@((int)Math.Round(ocupacion.Porcentaje))" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: @(porcentaje)%"></div>
+        </div>
+        <dl class="datos-cita mb-0">
+            <div><dt>En servicio</dt><dd>@ocupacion.EnServicio</dd></div>
+            <div><dt>Libres</dt><dd>@ocupacion.Libres</dd></div>
+            <div><dt>Ocupadas</dt><dd>@ocupacion.Ocupadas</dd></div>
+            <div><dt>Fuera de servicio</dt><dd>@ocupacion.FueraDeServicio</dd></div>
+        </dl>
+    </div>
+</section>
+
+@if (Model.Habitaciones.Count == 0)
+{
+    <div class="vacio">
+        <i class="bi bi-door-open" aria-hidden="true"></i>
+        @if (esAdministrador)
+        {
+            <p>Todavía no hay camas registradas. <a asp-controller="Habitaciones" asp-action="Index">Crea una habitación y agrégale sus camas</a>.</p>
+        }
+        else
+        {
+            <p>Todavía no hay camas registradas. Pide al administrador que cree las habitaciones y sus camas.</p>
+        }
+    </div>
+}
+
+@foreach (var habitacion in Model.Habitaciones)
+{
+    <section class="panel mb-3" aria-labelledby="habitacion-@habitacion.Id">
+        <h2 class="h5 mb-3" id="habitacion-@habitacion.Id">
+            Habitación @habitacion.Codigo
+            <span class="text-muted fw-normal">· @habitacion.TipoTexto</span>
+            @if (!habitacion.Activa)
+            {
+                <span class="badge text-bg-secondary align-middle ms-1">De baja</span>
+            }
+        </h2>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 tabla-camas">
+                <thead>
+                    <tr>
+                        <th>Cama</th>
+                        <th>Estado</th>
+                        <th>Paciente</th>
+                        <th>Ingreso</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cama in habitacion.Camas)
+                    {
+                        var hayAccion = cama.Estado == EstadoDeCama.Libre || cama.Paciente is not null;
+                        <tr>
+                            <td class="fw-bold">@DescripcionDeCama.Nombre(habitacion.Codigo, cama.Codigo)</td>
+                            <td class="cama-estado">
+                                @if (cama.Estado == EstadoDeCama.Libre)
+                                {
+                                    <span class="badge text-bg-success">Libre</span>
+                                }
+                                else if (cama.Estado == EstadoDeCama.Ocupada)
+                                {
+                                    <span class="badge text-bg-info">Ocupada</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Fuera de servicio</span>
+                                }
+                            </td>
+                            <td class="cama-paciente @(cama.Paciente is null ? "cama-sin-dato" : "")">
+                                @if (cama.Paciente is not null)
+                                {
+                                    <span class="fw-bold">@cama.Paciente.Paciente</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="cama-ingreso @(cama.Paciente is null ? "cama-sin-dato" : "")">
+                                @if (cama.Paciente is not null)
+                                {
+                                    <span><span class="d-sm-none">Ingresó el </span>@cama.Paciente.FechaIngreso.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-end celda-acciones @(hayAccion ? "" : "cama-sin-dato")">
+                                @if (cama.Estado == EstadoDeCama.Libre)
+                                {
+                                    <a class="btn btn-sm btn-primary" asp-action="Ingresar" asp-route-camaId="@cama.Id"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Ingresar paciente</a>
+                                }
+                                else if (cama.Paciente is not null)
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="Egresar" asp-route-id="@cama.Paciente.HospitalizacionId"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Registrar egreso</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

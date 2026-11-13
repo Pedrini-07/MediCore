@@ -97,8 +97,8 @@ tests/MediCore.Tests/  pruebas xUnit
 | 2. Agenda | Terminada |
 | &nbsp;&nbsp;2A. Programar citas (RF-08, RF-09) y calendario por médico y día (RF-12) | Terminada |
 | &nbsp;&nbsp;2B. Cancelar y reprogramar (RF-11), avisos al médico (RF-13) y bandeja mínima | Terminada |
-| 3. Consultas y diagnósticos (RF-14, RF-15, RF-16) | En verificación |
-| 4. Hospitalización | Pendiente |
+| 3. Consultas y diagnósticos (RF-14, RF-15, RF-16) | Terminada |
+| 4. Hospitalización: habitaciones y camas (RF-17), ingreso (RF-18, RF-19), egreso (RF-20) y tablero de camas con ocupación (RF-21) | En verificación |
 | 5. Farmacia y alertas | Pendiente |
 | 6. Dashboard | Pendiente |
 | 7. Cierre y demo | Pendiente |

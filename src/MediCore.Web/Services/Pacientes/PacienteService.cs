@@ -5,6 +5,7 @@ using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Auditoria;
 using MediCore.Web.Services.Citas;
 using MediCore.Web.Services.Comunes;
+using MediCore.Web.Services.Habitaciones;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediCore.Web.Services.Pacientes;
@@ -152,10 +153,21 @@ public class PacienteService(AppDbContext db, IAuditService auditoria, TimeProvi
             return Resultado.Ok();
         }
 
-        // No se da de baja a un paciente con citas programadas a futuro (docs/decisiones.md, sección 4).
-        // Pendiente para la Etapa 4: tampoco con una hospitalización activa (sección 6).
+        // No se da de baja a un paciente con citas programadas a futuro, ni con una hospitalización activa (docs/decisiones.md, sección 4).
         if (!activo)
         {
+            var hospitalizacion = await db.Hospitalizaciones
+                .AsNoTracking()
+                .Where(h => h.PacienteId == id && h.FechaEgreso == null)
+                .Select(h => new { h.Cama.Codigo, HabitacionCodigo = h.Cama.Habitacion.Codigo })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (hospitalizacion is not null)
+            {
+                return Resultado.Falla(
+                    $"No se puede dar de baja al paciente: está hospitalizado en la cama {DescripcionDeCama.Nombre(hospitalizacion.HabitacionCodigo, hospitalizacion.Codigo)}. Registra primero su egreso (Hospitalización).");
+            }
+
             var futuras = await db.Citas
                 .Where(c => c.PacienteId == id)
                 .Futuras(reloj.GetLocalNow().DateTime)

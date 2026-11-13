@@ -11,6 +11,7 @@
     var vePacientes = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPacientes);
     var veAgenda = User.EstaEnAlgunRol(GruposDeRoles.ConsultaAgenda);
     var esMedico = User.IsInRole(Roles.Medico);
+    var veHospitalizacion = User.EstaEnAlgunRol(GruposDeRoles.GestionHospitalizacion);
 
     // Para resaltar la sección en la que está la persona.
     var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -115,8 +116,21 @@
                                         </a>
                                     </li>
                                 }
+                                @if (veHospitalizacion)
+                                {
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Hospitalizacion"))" asp-controller="Hospitalizacion" asp-action="Index" aria-current="@Actual("Hospitalizacion")">
+                                            <i class="bi bi-hospital" aria-hidden="true"></i> Hospitalización
+                                        </a>
+                                    </li>
+                                }
                                 @if (esAdministrador)
                                 {
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Habitaciones"))" asp-controller="Habitaciones" asp-action="Index" aria-current="@Actual("Habitaciones")">
+                                            <i class="bi bi-door-open" aria-hidden="true"></i> Habitaciones
+                                        </a>
+                                    </li>
                                     <li>
                                         <a class="menu-enlace@(Clase("Usuarios"))" asp-controller="Usuarios" asp-action="Index" aria-current="@Actual("Usuarios")">
                                             <i class="bi bi-people" aria-hidden="true"></i> Usuarios

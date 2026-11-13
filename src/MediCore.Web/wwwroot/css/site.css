@@ -844,3 +844,85 @@ a { text-underline-offset: 0.2em; }
   overflow-wrap: anywhere;
 }
 .diagnosticos-consulta li + li { margin-top: 0.3rem; }
+
+/* ---------- Hospitalización (tablero de camas) ---------- */
+.ocupacion {
+  display: grid;
+  gap: 1rem 2rem;
+  align-items: center;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 992px) {
+  .ocupacion { grid-template-columns: auto minmax(10rem, 1fr) auto; }
+}
+.ocupacion-cifra {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--mc-petroleo);
+}
+.ocupacion-barra {
+  height: 0.85rem;
+  background: var(--mc-petroleo-suave);
+  border-radius: 999px;
+}
+.ocupacion-barra .progress-bar { background-color: var(--mc-petroleo); }
+.ocupacion .datos-cita { grid-template-columns: repeat(4, minmax(5.5rem, auto)); gap: 1rem 1.75rem; }
+@media (max-width: 575.98px) {
+  .ocupacion .datos-cita { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* En el celular cada cama se dibuja como una tarjeta (nombre y estado, paciente, ingreso y botón) en lugar de una tabla que se desplaza:
+   así el botón de ingresar o dar el egreso siempre queda a la vista. En pantallas más grandes no cambia nada. */
+@media (max-width: 575.98px) {
+  .tabla-camas thead { display: none; }
+  .tabla-camas,
+  .tabla-camas tbody { display: block; }
+  .tabla-camas tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.2rem 0.75rem;
+    padding: 0.85rem 0.25rem;
+    border-bottom: 1px solid var(--mc-linea);
+  }
+  .tabla-camas tbody tr:last-child { border-bottom: 0; }
+  .tabla-camas td {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .tabla-camas .cama-paciente,
+  .tabla-camas .cama-ingreso,
+  .tabla-camas .celda-acciones { grid-column: 1 / -1; }
+  .tabla-camas .cama-ingreso { color: var(--mc-tinta-suave); font-size: 0.875rem; }
+  .tabla-camas .celda-acciones { width: auto; margin-top: 0.4rem; text-align: left !important; }
+  .tabla-camas .celda-acciones .btn { width: 100%; }
+  .tabla-camas .cama-sin-dato { display: none; }
+}
+
+/* Lo mismo para la lista de pacientes al ingresar a alguien: en el celular el botón no debe quedar fuera de la pantalla. */
+@media (max-width: 575.98px) {
+  .tabla-ingreso thead { display: none; }
+  .tabla-ingreso,
+  .tabla-ingreso tbody { display: block; }
+  .tabla-ingreso tr {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.85rem 0.25rem;
+    border-bottom: 1px solid var(--mc-linea);
+  }
+  .tabla-ingreso tbody tr:last-child { border-bottom: 0; }
+  .tabla-ingreso td {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .tabla-ingreso td:first-child { font-weight: 700; }
+  .tabla-ingreso .celda-acciones { width: auto; margin-top: 0.4rem; text-align: left !important; }
+  .tabla-ingreso .celda-acciones .btn { width: 100%; }
+}

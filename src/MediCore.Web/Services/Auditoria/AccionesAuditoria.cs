@@ -33,6 +33,16 @@ public static class AccionesAuditoria
     // Consultas (RF-14): se audita el registro. El detalle lleva paciente, médico, cita y cuántos diagnósticos; NUNCA las notas ni el texto de los diagnósticos (RNF-03).
     public const string ConsultaRegistrada = "CONSULTA_REGISTRADA";
 
+    // Habitaciones y camas (RF-17): se auditan las bajas y reactivaciones de habitaciones y sacar una cama de servicio o volver a ponerla. El detalle lleva solo códigos.
+    public const string HabitacionActivada = "HABITACION_ACTIVADA";
+    public const string HabitacionDesactivada = "HABITACION_DESACTIVADA";
+    public const string CamaEnServicio = "CAMA_EN_SERVICIO";
+    public const string CamaFueraDeServicio = "CAMA_FUERA_DE_SERVICIO";
+
+    // Hospitalización (RF-18, RF-20): se auditan el ingreso y el egreso. El detalle lleva paciente y cama; ningún dato clínico (RNF-03).
+    public const string IngresoRegistrado = "INGRESO_REGISTRADO";
+    public const string EgresoRegistrado = "EGRESO_REGISTRADO";
+
     // Catálogo de especialidades (RF-06): se auditan las bajas y reactivaciones
     public const string EspecialidadActivada = "ESPECIALIDAD_ACTIVADA";
     public const string EspecialidadDesactivada = "ESPECIALIDAD_DESACTIVADA";

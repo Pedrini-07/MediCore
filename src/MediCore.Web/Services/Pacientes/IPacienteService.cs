@@ -45,7 +45,7 @@ public interface IPacienteService
 
     /// <summary>
     /// Da de baja (baja lógica) o reactiva a un paciente y lo deja en la auditoría. No se puede dar de baja a un paciente con
-    /// citas programadas a futuro: primero se cancelan o se reprograman.
+    /// citas programadas a futuro (primero se cancelan o se reprograman) ni con una hospitalización activa (primero se registra su egreso).
     /// </summary>
     Task<Resultado> CambiarEstadoAsync(int id, bool activo, string actorId, CancellationToken cancellationToken = default);
 }

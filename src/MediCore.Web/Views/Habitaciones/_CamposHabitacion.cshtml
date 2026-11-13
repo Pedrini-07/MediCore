@@ -1,0 +1,16 @@
+@model HabitacionFormViewModel
+@using MediCore.Web.Data.Configurations
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <label asp-for="Codigo" class="form-label"></label>
+        <input asp-for="Codigo" class="form-control" maxlength="@HabitacionConfiguration.LongitudMaximaCodigo" autocomplete="off" aria-describedby="ayuda-codigo" />
+        <div id="ayuda-codigo" class="form-text">Por ejemplo: 101 o UCI-2. No puede repetirse.</div>
+        <span asp-validation-for="Codigo" class="text-danger small"></span>
+    </div>
+    <div class="col-12 col-md-6">
+        <label asp-for="Tipo" class="form-label"></label>
+        <select asp-for="Tipo" asp-items="Model.OpcionesDeTipo()" class="form-select"></select>
+        <span asp-validation-for="Tipo" class="text-danger small"></span>
+    </div>
+</div>
