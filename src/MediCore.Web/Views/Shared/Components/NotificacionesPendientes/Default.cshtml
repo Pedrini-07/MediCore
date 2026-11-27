@@ -1,0 +1,5 @@
+@model int
+@if (Model > 0)
+{
+    <span class="contador-menu">@(Model > 99 ? "99+" : Model.ToString())<span class="visually-hidden"> sin leer</span></span>
+}

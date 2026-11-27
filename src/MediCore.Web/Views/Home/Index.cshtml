@@ -6,6 +6,9 @@
     var esAdministrador = User.IsInRole(Roles.Administrador);
     var veEspecialidadesYMedicos = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPersonalMedico);
     var vePacientes = User.EstaEnAlgunRol(GruposDeRoles.ConsultaPacientes);
+    var veAgenda = User.EstaEnAlgunRol(GruposDeRoles.ConsultaAgenda);
+    var esMedico = User.IsInRole(Roles.Medico);
+    var veHospitalizacion = User.EstaEnAlgunRol(GruposDeRoles.GestionHospitalizacion);
 }
 
 <div class="encabezado-pagina">
@@ -16,6 +19,32 @@
 </div>
 
 <div class="row g-3 mb-4">
+    @if (veAgenda)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Citas" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-calendar-week"></i></span>
+                <span>
+                    <span class="acceso-titulo">Agenda</span>
+                    <span class="acceso-detalle">Calendario de citas por médico y por día.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    }
+    @if (esMedico)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Consultas" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-clipboard2-pulse"></i></span>
+                <span>
+                    <span class="acceso-titulo">Consultas</span>
+                    <span class="acceso-detalle">Las consultas que has registrado, con sus diagnósticos.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    }
     @if (vePacientes)
     {
         <div class="col-12 col-md-6 col-xl-4">
@@ -52,8 +81,31 @@
             </a>
         </div>
     }
+    @if (veHospitalizacion)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Hospitalizacion" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-hospital"></i></span>
+                <span>
+                    <span class="acceso-titulo">Hospitalización</span>
+                    <span class="acceso-detalle">Tablero de camas, ingresos y egresos.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    }
     @if (esAdministrador)
     {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Habitaciones" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-door-open"></i></span>
+                <span>
+                    <span class="acceso-titulo">Habitaciones</span>
+                    <span class="acceso-detalle">Habitaciones y camas del hospital.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
         <div class="col-12 col-md-6 col-xl-4">
             <a class="acceso" asp-controller="Usuarios" asp-action="Index">
                 <span class="acceso-icono" aria-hidden="true"><i class="bi bi-people"></i></span>
@@ -70,7 +122,7 @@
 <div class="alert alert-info d-flex align-items-start gap-2" role="note">
     <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
     <div>
-        Los módulos de pacientes, agenda, hospitalización, farmacia y dashboard se irán habilitando por etapas.
+        Los módulos de farmacia y dashboard se irán habilitando por etapas.
         El menú de la izquierda muestra solo lo que tu rol puede usar.
     </div>
 </div>

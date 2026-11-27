@@ -43,6 +43,9 @@ public interface IPacienteService
     /// <summary>Corrige los datos de un paciente (también si está dado de baja). No se audita (no es una acción crítica).</summary>
     Task<Resultado> ActualizarAsync(int id, DatosPaciente datos, CancellationToken cancellationToken = default);
 
-    /// <summary>Da de baja (baja lógica) o reactiva a un paciente y lo deja en la auditoría.</summary>
+    /// <summary>
+    /// Da de baja (baja lógica) o reactiva a un paciente y lo deja en la auditoría. No se puede dar de baja a un paciente con
+    /// citas programadas a futuro (primero se cancelan o se reprograman) ni con una hospitalización activa (primero se registra su egreso).
+    /// </summary>
     Task<Resultado> CambiarEstadoAsync(int id, bool activo, string actorId, CancellationToken cancellationToken = default);
 }

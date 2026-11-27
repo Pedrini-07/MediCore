@@ -17,6 +17,11 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         "/Especialidades", "/Especialidades/Create",
         "/Medicos", "/Medicos/Create",
         "/Pacientes", "/Pacientes/Create",
+        "/Citas",
+        "/Consultas",
+        "/Hospitalizacion",
+        "/Habitaciones", "/Habitaciones/Crear",
+        "/Notificaciones",
     ];
 
     private static readonly Dictionary<string, string[]> RutasPermitidas = new()
@@ -27,13 +32,20 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
             "/Especialidades", "/Especialidades/Create",
             "/Medicos", "/Medicos/Create",
             "/Pacientes",
+            "/Citas",
+            "/Hospitalizacion",
+            "/Habitaciones", "/Habitaciones/Crear",
+            "/Notificaciones",
         ],
-        // Recepción es la única que registra pacientes; consulta médicos y especialidades.
-        [Roles.Recepcion] = ["/Especialidades", "/Medicos", "/Pacientes", "/Pacientes/Create"],
-        [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes"],
-        [Roles.Enfermeria] = ["/Pacientes"],
-        [Roles.Farmacia] = [],
-        [Roles.Direccion] = [],
+        // Recepción es la única que registra pacientes y programa citas; consulta médicos y especialidades.
+        // La bandeja de notificaciones es de cada persona: los seis roles entran, y cada quien ve solo las suyas.
+        [Roles.Recepcion] = ["/Especialidades", "/Medicos", "/Pacientes", "/Pacientes/Create", "/Citas", "/Notificaciones"],
+        // Las consultas son solo del Médico (RF-16): ni siquiera el Administrador las abre en esta versión.
+        [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes", "/Citas", "/Consultas", "/Notificaciones"],
+        // La Enfermería consulta pacientes y es quien trabaja el tablero de camas (RF-18 a RF-21); las habitaciones y camas las administra solo el Administrador.
+        [Roles.Enfermeria] = ["/Pacientes", "/Hospitalizacion", "/Notificaciones"],
+        [Roles.Farmacia] = ["/Notificaciones"],
+        [Roles.Direccion] = ["/Notificaciones"],
     };
 
     private static bool EsAccesoDenegado(HttpResponseMessage respuesta) =>
@@ -133,6 +145,71 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
     }
 
     [Theory]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_el_Administrador_administra_habitaciones_y_camas(string rol)
+    {
+        // RF-17: crear habitaciones y camas es del Administrador. La Enfermería ve las camas en el tablero, pero no las administra.
+        // La autorización se revisa antes de buscar nada, así que sirven ids que no existen.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        foreach (var ruta in new[] { "/Habitaciones/Editar/1", "/Habitaciones/EditarCama/1" })
+        {
+            var pantalla = await cliente.GetAsync(ruta);
+
+            Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
+        }
+
+        var rutasDeEscritura = new[]
+        {
+            "/Habitaciones/Crear",
+            "/Habitaciones/Editar/1",
+            "/Habitaciones/CambiarEstado/1",
+            "/Habitaciones/AgregarCama/1",
+            "/Habitaciones/EditarCama/1",
+            "/Habitaciones/CambiarEstadoCama/1",
+        };
+
+        foreach (var ruta in rutasDeEscritura)
+        {
+            var envio = await cliente.PostAsync(ruta, new FormUrlEncodedContent([]));
+
+            Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)envio.StatusCode}.");
+        }
+    }
+
+    [Theory]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_Administrador_y_Enfermeria_pueden_ingresar_y_dar_de_alta_pacientes(string rol)
+    {
+        // RF-18 y RF-20: ingresar y egresar es del Administrador y la Enfermería. La autorización se revisa antes de buscar la cama o la
+        // hospitalización, así que sirven ids que no existen y no se puede averiguar si existen.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        foreach (var ruta in new[] { "/Hospitalizacion/Ingresar?camaId=1", "/Hospitalizacion/Egresar/1" })
+        {
+            var pantalla = await cliente.GetAsync(ruta);
+
+            Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
+        }
+
+        foreach (var ruta in new[] { "/Hospitalizacion/Ingresar", "/Hospitalizacion/Egresar/1" })
+        {
+            var envio = await cliente.PostAsync(ruta, new FormUrlEncodedContent([]));
+
+            Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)envio.StatusCode}.");
+        }
+    }
+
+    [Theory]
     [InlineData(Roles.Administrador)]
     [InlineData(Roles.Medico)]
     [InlineData(Roles.Enfermeria)]
@@ -147,6 +224,75 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         var respuesta = await cliente.GetAsync("/Pacientes/Edit/1");
 
         Assert.True(EsAccesoDenegado(respuesta), $"{rol} no debería abrir la edición de pacientes, pero recibió {(int)respuesta.StatusCode}.");
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_Recepcion_puede_programar_citas(string rol)
+    {
+        // Como con los pacientes, el permiso es solo de Recepción: el Administrador y el Médico ven el calendario pero no programan.
+        // La autorización se revisa antes de buscar nada, así que sirven rutas con ids que no existen.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        var pantalla = await cliente.GetAsync("/Citas/Programar?medicoId=1&inicio=2030-01-07T09:00");
+        var envio = await cliente.PostAsync("/Citas/Programar", new FormUrlEncodedContent([]));
+
+        Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir la pantalla de programar, pero recibió {(int)pantalla.StatusCode}.");
+        Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a /Citas/Programar, pero recibió {(int)envio.StatusCode}.");
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_Recepcion_puede_cancelar_y_reprogramar_citas(string rol)
+    {
+        // Mismo criterio que programar (RF-11): solo Recepción modifica citas. La autorización se revisa antes de buscar la cita,
+        // así que sirven ids que no existen y no se puede averiguar si una cita existe.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        var rutas = new[] { "/Citas/Cancelar/1", "/Citas/Reprogramar/1" };
+
+        foreach (var ruta in rutas)
+        {
+            var pantalla = await cliente.GetAsync(ruta);
+            var envio = await cliente.PostAsync(ruta, new FormUrlEncodedContent([]));
+
+            Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
+            Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)envio.StatusCode}.");
+        }
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_el_Medico_puede_registrar_y_ver_consultas(string rol)
+    {
+        // RF-16: las notas y diagnósticos son solo del personal médico. La autorización se revisa antes de buscar nada,
+        // así que sirven ids que no existen y no se puede averiguar si una cita o una consulta existe.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        foreach (var ruta in new[] { "/Consultas", "/Consultas/Registrar/1", "/Consultas/Ver/1" })
+        {
+            var pantalla = await cliente.GetAsync(ruta);
+
+            Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
+        }
+
+        var envio = await cliente.PostAsync("/Consultas/Registrar/1", new FormUrlEncodedContent([]));
+        Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a /Consultas/Registrar/1, pero recibió {(int)envio.StatusCode}.");
     }
 
     [Theory]

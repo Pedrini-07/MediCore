@@ -18,6 +18,9 @@ public record MedicoResumen(
 {
     /// <summary>Las especialidades en una línea ("Cardiología, Medicina interna"), para encabezados y mensajes.</summary>
     public string EspecialidadesTexto => string.Join(", ", Especialidades.Select(e => e.Nombre));
+
+    /// <summary>¿Puede recibir citas nuevas? Hace falta que el perfil esté activo Y que su cuenta de usuario también lo esté.</summary>
+    public bool Disponible => Activo && UsuarioActivo;
 }
 
 /// <summary>Un usuario con rol Médico que todavía no tiene perfil de médico (candidato para vincular).</summary>
@@ -43,6 +46,12 @@ public interface IMedicoService
 
     Task<MedicoResumen?> ObtenerAsync(int id, CancellationToken cancellationToken = default);
 
+    /// <summary>El perfil de médico de un usuario (por ejemplo, de quien inició sesión), o nulo si ese usuario no tiene perfil.</summary>
+    Task<MedicoResumen?> ObtenerPorUsuarioAsync(string usuarioId, CancellationToken cancellationToken = default);
+
+    /// <summary>Todos los médicos con perfil activo, ordenados por nombre y sin paginar (para elegir de una lista, como en la agenda).</summary>
+    Task<IReadOnlyList<MedicoResumen>> ListarActivosAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Cuántos médicos están dados de baja (la lista normal los oculta; sirve para avisarlo).</summary>
     Task<int> ContarDadosDeBajaAsync(CancellationToken cancellationToken = default);
 
@@ -58,6 +67,9 @@ public interface IMedicoService
     /// </summary>
     Task<Resultado> CambiarEspecialidadesAsync(EdicionMedico datos, string actorId);
 
-    /// <summary>Da de baja o reactiva el perfil de médico. No toca la cuenta de usuario.</summary>
+    /// <summary>
+    /// Da de baja o reactiva el perfil de médico. No toca la cuenta de usuario. No se puede dar de baja a un médico con citas
+    /// programadas a futuro: primero se cancelan o se reprograman.
+    /// </summary>
     Task<Resultado> CambiarEstadoAsync(int id, bool activo, string actorId);
 }

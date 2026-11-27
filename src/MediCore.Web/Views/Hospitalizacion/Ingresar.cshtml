@@ -1,0 +1,98 @@
+@model IngresarViewModel
+@{
+    ViewData["Title"] = "Ingresar paciente";
+
+    var filtros = new Dictionary<string, string>
+    {
+        ["camaId"] = Model.Cama.Id.ToString(),
+    };
+    if (!string.IsNullOrWhiteSpace(Model.Busqueda))
+    {
+        filtros["busqueda"] = Model.Busqueda;
+    }
+
+    var paginacion = new PaginacionViewModel(
+        Model.Pacientes.Pagina, Model.Pacientes.TotalPaginas, Model.Pacientes.Total, "Ingresar", filtros);
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Tablero de camas</a>
+        <h1 class="h3">Ingresar paciente</h1>
+        <p class="subtitulo">Elige al paciente que ocupará esta cama.</p>
+    </div>
+</div>
+
+<section class="panel mb-3" aria-label="Datos de la cama">
+    <dl class="datos-cita mb-0">
+        <div><dt>Cama</dt><dd>@Model.Cama.Nombre</dd></div>
+        <div><dt>Habitación</dt><dd>@Model.Cama.HabitacionCodigo <span class="text-muted">· @Model.Cama.TipoTexto</span></dd></div>
+    </dl>
+</section>
+
+<form method="get" asp-action="Ingresar" class="filtros">
+    <input type="hidden" name="camaId" value="@Model.Cama.Id" />
+    <div class="input-group filtros-busqueda">
+        <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+        <input type="search" name="busqueda" value="@Model.Busqueda" maxlength="100" class="form-control"
+               placeholder="Buscar por nombre, teléfono o correo" aria-label="Buscar pacientes" />
+    </div>
+    <div class="d-flex align-items-center gap-1">
+        <button type="submit" class="btn btn-outline-secondary">Buscar</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Busqueda))
+        {
+            <a class="btn btn-link" asp-action="Ingresar" asp-route-camaId="@Model.Cama.Id">Limpiar</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Pacientes.Elementos.Any())
+{
+    <div class="vacio">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <p>No hay pacientes activos que coincidan con la búsqueda. Si es un paciente nuevo, pide a Recepción que lo registre primero.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle tabla-ingreso">
+            <thead>
+                <tr>
+                    <th>Paciente</th>
+                    <th>Nacimiento</th>
+                    <th>Contacto</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var paciente in Model.Pacientes.Elementos)
+                {
+                    <tr>
+                        <td>@paciente.Apellidos, @paciente.Nombre</td>
+                        <td>
+                            @paciente.FechaNacimiento.ToString("dd/MM/yyyy")
+                            <span class="d-block text-muted small">@(paciente.Edad == 1 ? "1 año" : $"{paciente.Edad} años")</span>
+                        </td>
+                        <td>
+                            @paciente.Telefono
+                            @if (paciente.Correo is not null)
+                            {
+                                <span class="d-block text-muted small">@paciente.Correo</span>
+                            }
+                        </td>
+                        <td class="text-end celda-acciones">
+                            <form asp-action="Ingresar" method="post" class="d-inline">
+                                <input type="hidden" name="camaId" value="@Model.Cama.Id" />
+                                <input type="hidden" name="pacienteId" value="@paciente.Id" />
+                                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Ingresar en esta cama</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<partial name="_Paginacion" model="paginacion" />

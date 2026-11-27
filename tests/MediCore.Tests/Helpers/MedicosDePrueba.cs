@@ -1,3 +1,4 @@
+using System.Globalization;
 using MediCore.Web.Authorization;
 using MediCore.Web.Data;
 using MediCore.Web.Domain.Entities;
@@ -55,5 +56,51 @@ public static class MedicosDePrueba
         await db.SaveChangesAsync();
 
         return (usuario, medico.Id);
+    }
+
+    /// <summary>
+    /// Para pruebas de servicios (sin arrancar la aplicación): crea una especialidad, un usuario y el perfil de médico directo en la
+    /// base de datos. Devuelve el id del usuario y el del médico. No crea contraseña: no sirve para iniciar sesión.
+    /// </summary>
+    public static async Task<(string UsuarioId, int MedicoId)> CrearDirectoAsync(
+        TestDatabase db, string nombre = "Médico de prueba", bool activo = true, bool usuarioActivo = true)
+    {
+        await using var contexto = db.CrearContexto();
+
+        var especialidad = new Especialidad { Nombre = $"Esp {Guid.NewGuid():N}", Activa = true };
+        var usuario = new ApplicationUser
+        {
+            UserName = UsuariosDePrueba.CorreoUnico(),
+            NombreCompleto = nombre,
+            Activo = usuarioActivo,
+        };
+        contexto.Especialidades.Add(especialidad);
+        contexto.Users.Add(usuario);
+        await contexto.SaveChangesAsync();
+
+        var medico = new Medico
+        {
+            UsuarioId = usuario.Id,
+            Activo = activo,
+            Especialidades = [new MedicoEspecialidad { EspecialidadId = especialidad.Id }],
+        };
+        contexto.Medicos.Add(medico);
+        await contexto.SaveChangesAsync();
+
+        return (usuario.Id, medico.Id);
+    }
+
+    /// <summary>Agrega un bloque de horario semanal directo en la base de datos. Las horas se escriben como "09:00".</summary>
+    public static async Task AgregarBloqueAsync(TestDatabase db, int medicoId, DayOfWeek dia, string inicio, string fin)
+    {
+        await using var contexto = db.CrearContexto();
+        contexto.HorariosMedico.Add(new HorarioMedico
+        {
+            MedicoId = medicoId,
+            DiaSemana = dia,
+            HoraInicio = TimeOnly.Parse(inicio, CultureInfo.InvariantCulture),
+            HoraFin = TimeOnly.Parse(fin, CultureInfo.InvariantCulture),
+        });
+        await contexto.SaveChangesAsync();
     }
 }

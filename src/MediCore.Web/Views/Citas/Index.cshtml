@@ -1,0 +1,193 @@
+@model CalendarioViewModel
+@{
+    ViewData["Title"] = "Agenda";
+
+    string Iso(DateOnly fecha) => fecha.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    var libres = Model.Huecos.Count(h => h.Libre && !h.YaPaso);
+    var conCita = Model.Huecos.Count(h => !h.Libre);
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 class="h3">Agenda</h1>
+        <p class="subtitulo">Calendario de citas por médico y por día.</p>
+    </div>
+</div>
+
+@if (Model.SinPerfilDeMedico)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="status">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div>Tu usuario todavía no tiene un perfil de médico, así que no hay agenda que mostrar. Pídele al administrador que lo registre en Médicos.</div>
+    </div>
+}
+else if (Model.Medico is null)
+{
+    <div class="vacio">
+        <i class="bi bi-calendar-x" aria-hidden="true"></i>
+        <p>Todavía no hay médicos activos. El administrador debe registrarlos en Médicos.</p>
+    </div>
+}
+else
+{
+    <form method="get" asp-action="Index" class="filtros">
+        @if (Model.PuedeElegirMedico)
+        {
+            <div class="filtros-medico">
+                <label for="medicoId" class="visually-hidden">Médico</label>
+                <select id="medicoId" name="medicoId" class="form-select">
+                    @foreach (var opcion in Model.Medicos)
+                    {
+                        <option value="@opcion.Id" selected="@(opcion.Id == Model.Medico.Id)">@opcion.Nombre · @opcion.EspecialidadesTexto</option>
+                    }
+                </select>
+            </div>
+        }
+        <div>
+            <label for="fecha" class="visually-hidden">Fecha</label>
+            <input type="date" id="fecha" name="fecha" value="@Iso(Model.Fecha)" class="form-control" />
+        </div>
+        <div class="d-flex align-items-center gap-1">
+            <button type="submit" class="btn btn-outline-secondary">Ver</button>
+        </div>
+    </form>
+
+    <div class="navegacion-dia" role="group" aria-label="Cambiar de día">
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-medicoId="@Model.Medico.Id" asp-route-fecha="@Iso(Model.Fecha.AddDays(-1))"><i class="bi bi-chevron-left" aria-hidden="true"></i> Día anterior</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-medicoId="@Model.Medico.Id" asp-route-fecha="@Iso(Model.Hoy)">Hoy</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-medicoId="@Model.Medico.Id" asp-route-fecha="@Iso(Model.Fecha.AddDays(1))">Día siguiente <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </div>
+
+    <section class="panel" aria-labelledby="titulo-dia">
+        <h2 class="h5 mb-1" id="titulo-dia">@DiasSemana.FechaLarga(Model.Fecha)</h2>
+        <p class="text-muted mb-3">
+            <strong>@Model.Medico.Nombre</strong> · @Model.Medico.EspecialidadesTexto
+            @if (Model.Huecos.Count > 0)
+            {
+                <span class="d-block small">@(conCita == 1 ? "1 cita" : $"{conCita} citas") · @(libres == 1 ? "1 hora libre" : $"{libres} horas libres")</span>
+            }
+        </p>
+
+        @if (!Model.Medico.Disponible)
+        {
+            <div class="alert alert-warning d-flex align-items-start gap-2" role="status">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <div>Este médico no puede recibir citas nuevas porque su cuenta de usuario está desactivada. Las citas que ya tiene se siguen mostrando.</div>
+            </div>
+        }
+
+        @if (Model.Huecos.Count == 0)
+        {
+            <div class="vacio">
+                <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                <p>Este médico no atiende los @DiasSemana.Nombre(Model.Fecha.DayOfWeek).ToLowerInvariant(). Su horario semanal está en <a asp-controller="Medicos" asp-action="Horarios" asp-route-id="@Model.Medico.Id">Médicos</a>.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle tabla-agenda mb-0">
+                    <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Paciente</th>
+                            <th>Estado</th>
+                            @if (Model.PuedeProgramar || Model.PuedeAtender)
+                            {
+                                <th class="text-end">Acciones</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var hueco in Model.Huecos)
+                        {
+                            <tr class="@(hueco.YaPaso ? "fila-pasada" : "")">
+                                <td class="hora-cita">@hueco.Inicio.ToString("HH:mm") – @hueco.Fin.ToString("HH:mm")</td>
+                                <td>
+                                    @if (hueco.Cita is not null)
+                                    {
+                                        <span class="paciente-cita">@hueco.Cita.Paciente</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (hueco.Cita is null)
+                                    {
+                                        if (hueco.YaPaso)
+                                        {
+                                            <span class="text-muted">Sin cita</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-light border">Libre</span>
+                                        }
+                                    }
+                                    else if (hueco.Cita.Estado == MediCore.Web.Domain.Entities.EstadoCita.Atendida)
+                                    {
+                                        <span class="badge text-bg-success">Atendida</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-primary">Programada</span>
+                                    }
+                                    @if (hueco.FueraDeHorario)
+                                    {
+                                        <span class="d-block text-muted small">Fuera del horario actual</span>
+                                    }
+                                </td>
+                                @if (Model.PuedeProgramar || Model.PuedeAtender)
+                                {
+                                    <td class="text-end celda-acciones">
+                                        @if (Model.PuedeProgramar)
+                                        {
+                                            if (hueco.Libre && !hueco.YaPaso && Model.Medico.Disponible)
+                                            {
+                                                <a class="btn btn-sm btn-primary" asp-action="Programar" asp-route-medicoId="@Model.Medico.Id"
+                                                   asp-route-inicio="@hueco.Inicio.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)">
+                                                    <i class="bi bi-calendar-plus" aria-hidden="true"></i> Programar
+                                                </a>
+                                            }
+                                            else if (hueco.Cita is not null && hueco.Cita.Estado == MediCore.Web.Domain.Entities.EstadoCita.Programada && !hueco.YaPaso)
+                                            {
+                                                @* Solo se cambia una cita que sigue Programada y todavía no empieza (RF-11). *@
+                                                <div class="acciones-fila">
+                                                    <a class="btn btn-sm btn-outline-primary" asp-action="Reprogramar" asp-route-id="@hueco.Cita.Id">
+                                                        <i class="bi bi-calendar2-event" aria-hidden="true"></i> Reprogramar
+                                                    </a>
+                                                    <a class="btn btn-sm btn-outline-danger" asp-action="Cancelar" asp-route-id="@hueco.Cita.Id">
+                                                        <i class="bi bi-calendar-x" aria-hidden="true"></i> Cancelar
+                                                    </a>
+                                                </div>
+                                            }
+                                        }
+
+                                        @if (Model.PuedeAtender && hueco.Cita is not null)
+                                        {
+                                            if (hueco.Cita.Estado == MediCore.Web.Domain.Entities.EstadoCita.Programada && DateOnly.FromDateTime(hueco.Inicio) <= Model.Hoy)
+                                            {
+                                                @* La consulta se registra desde el día de la cita, aunque su hora ya haya pasado (RF-14). *@
+                                                <a class="btn btn-sm btn-primary" asp-controller="Consultas" asp-action="Registrar" asp-route-id="@hueco.Cita.Id">
+                                                    <i class="bi bi-clipboard2-plus" aria-hidden="true"></i> Registrar consulta
+                                                </a>
+                                            }
+                                            else if (hueco.Cita.Estado == MediCore.Web.Domain.Entities.EstadoCita.Atendida && hueco.Cita.ConsultaId is not null)
+                                            {
+                                                <a class="btn btn-sm btn-outline-primary" asp-controller="Consultas" asp-action="Ver" asp-route-id="@hueco.Cita.ConsultaId">
+                                                    <i class="bi bi-eye" aria-hidden="true"></i> Ver consulta
+                                                </a>
+                                            }
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

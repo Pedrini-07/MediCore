@@ -1,4 +1,9 @@
+using MediCore.Web.Services.Comunes;
+
 namespace MediCore.Web.Services.Notificaciones;
+
+/// <summary>Una notificación tal como la ve su destinatario en la bandeja.</summary>
+public record NotificacionResumen(long Id, string Tipo, string Mensaje, DateTime Fecha, bool Leida);
 
 public interface INotificacionService
 {
@@ -16,4 +21,23 @@ public interface INotificacionService
         string? entidadTipo = null,
         string? entidadId = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Cuántas notificaciones sin leer tiene el usuario (para el contador del menú).</summary>
+    Task<int> ContarSinLeerAsync(string usuarioId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// La bandeja del usuario, de la más reciente a la más antigua (RF-30). Solo trae las SUYAS.
+    /// Con <paramref name="soloSinLeer"/> se omiten las que ya marcó como leídas.
+    /// </summary>
+    Task<Paginado<NotificacionResumen>> ListarAsync(
+        string usuarioId, bool soloSinLeer, int pagina, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Marca una notificación como leída. Solo funciona con las del propio usuario: pedir la de otra persona
+    /// responde igual que si no existiera. Marcar una que ya estaba leída no es un error.
+    /// </summary>
+    Task<Resultado> MarcarLeidaAsync(long notificacionId, string usuarioId, CancellationToken cancellationToken = default);
+
+    /// <summary>Marca como leídas todas las notificaciones pendientes del usuario y dice cuántas eran.</summary>
+    Task<int> MarcarTodasLeidasAsync(string usuarioId, CancellationToken cancellationToken = default);
 }
