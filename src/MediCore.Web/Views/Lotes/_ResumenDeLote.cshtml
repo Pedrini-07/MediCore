@@ -1,0 +1,12 @@
+@model DetalleDeLote
+@using System.Globalization
+
+<section class="panel mb-3" aria-label="Datos del lote">
+    <dl class="datos-cita mb-0">
+        <div><dt>Medicamento</dt><dd>@Model.MedicamentoNombre</dd></div>
+        <div><dt>Lote</dt><dd>@Model.NumeroLote</dd></div>
+        <div><dt>Caduca</dt><dd>@Model.FechaCaducidad.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</dd></div>
+        <div><dt>Estado</dt><dd><partial name="_InsigniaDeLote" model="Model.Estado" /></dd></div>
+        <div><dt>Unidades en el lote</dt><dd class="cifra">@Model.Unidades.ToString("N0")</dd></div>
+    </dl>
+</section>

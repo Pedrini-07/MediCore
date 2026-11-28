@@ -1,0 +1,29 @@
+@model MedicamentoFormViewModel
+@{
+    ViewData["Title"] = "Nuevo medicamento";
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Farmacia</a>
+        <h1 class="h3">Nuevo medicamento</h1>
+        <p class="subtitulo">Después de crearlo podrás registrarle sus lotes.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-8 col-xxl-6">
+        <partial name="_ErroresDelFormulario" />
+
+        <div class="panel">
+            <form asp-action="Crear" method="post" novalidate>
+                <partial name="_CamposMedicamento" model="Model" />
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Crear medicamento</button>
+                    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,31 @@
+@model MedicamentoFormViewModel
+@{
+    ViewData["Title"] = "Editar medicamento";
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Detalle" asp-route-id="@Model.Id"><i class="bi bi-arrow-left" aria-hidden="true"></i> Detalle del medicamento</a>
+        <h1 class="h3">Editar medicamento</h1>
+        <p class="subtitulo">Cambia el nombre o el stock mínimo. Las existencias no se editan aquí: se mueven con entradas, salidas y ajustes.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-8 col-xxl-6">
+        <partial name="_ErroresDelFormulario" />
+
+        <div class="panel">
+            <form asp-action="Editar" method="post" novalidate>
+                <input type="hidden" asp-for="Id" />
+
+                <partial name="_CamposMedicamento" model="Model" />
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar cambios</button>
+                    <a class="btn btn-outline-secondary" asp-action="Detalle" asp-route-id="@Model.Id">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

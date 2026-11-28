@@ -23,6 +23,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Habitacion> Habitaciones => Set<Habitacion>();
     public DbSet<Cama> Camas => Set<Cama>();
     public DbSet<Hospitalizacion> Hospitalizaciones => Set<Hospitalizacion>();
+    public DbSet<Medicamento> Medicamentos => Set<Medicamento>();
+    public DbSet<Lote> Lotes => Set<Lote>();
+    public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

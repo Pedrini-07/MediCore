@@ -35,6 +35,8 @@ public class ControladoresTests
         Assert.Contains(nameof(NotificacionesController), nombres);
         Assert.Contains(nameof(HabitacionesController), nombres);
         Assert.Contains(nameof(HospitalizacionController), nombres);
+        Assert.Contains(nameof(MedicamentosController), nombres);
+        Assert.Contains(nameof(LotesController), nombres);
     }
 
     [Fact]

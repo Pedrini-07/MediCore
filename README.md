@@ -50,6 +50,30 @@ Todos los comandos se ejecutan desde la carpeta raíz del repositorio.
 5. **Ejecutar:** `dotnet run --project src/MediCore.Web --launch-profile https`
    Entra con `admin@medicore.local` y la contraseña del paso 1.
 
+## Datos de demostración
+
+Para probar todo sin capturar datos a mano, el sistema trae un cargador de **datos ficticios**: un usuario por rol, 4 médicos con
+horario, 20 pacientes, 25 citas (con consultas, canceladas y próximas), habitaciones con hospitalizaciones y 12 medicamentos con lotes
+en todos los estados (normal, stock bajo, sin existencias, por caducar, vencido). Las fechas son relativas a **hoy**.
+
+No se carga solo: hay que pedirlo y únicamente funciona en Desarrollo. Desde la raíz del repositorio, en PowerShell:
+
+```
+$env:Demostracion__Cargar = "true"
+$env:Demostracion__Password = "<contraseña de los usuarios de demostración>"
+dotnet run --project src/MediCore.Web --launch-profile https
+```
+
+La contraseña (mínimo 8 caracteres, con mayúscula, minúscula y número) es la que usarán **todos** los usuarios de demostración:
+`recepcion@medicore.local`, `dra.salazar@medicore.local`, `dr.quintero@medicore.local`, `dra.ortega@medicore.local`,
+`dr.beltran@medicore.local`, `enfermeria1@medicore.local`, `enfermeria2@medicore.local`, `farmacia@medicore.local` y
+`direccion@medicore.local` (más `recepcion.baja@medicore.local`, una cuenta dada de baja). El administrador sigue siendo el de
+siempre. Al terminar de cargar, la aplicación arranca normal; en la consola aparece el resumen de lo creado.
+
+Se puede pedir otra vez sin miedo: **no duplica nada** (si todo ya estaba, avisa que no creó nada nuevo). Para dejar de pedirlo,
+cierra la terminal o ejecuta `Remove-Item Env:Demostracion__Cargar, Env:Demostracion__Password`. Para empezar de cero, borra la base
+de datos `MediCore` desde SSMS y vuelve a ejecutar la aplicación. Detalles y motivos en `docs/decisiones.md` (T-43).
+
 ## Pruebas
 
 ```
@@ -98,7 +122,9 @@ tests/MediCore.Tests/  pruebas xUnit
 | &nbsp;&nbsp;2A. Programar citas (RF-08, RF-09) y calendario por médico y día (RF-12) | Terminada |
 | &nbsp;&nbsp;2B. Cancelar y reprogramar (RF-11), avisos al médico (RF-13) y bandeja mínima | Terminada |
 | 3. Consultas y diagnósticos (RF-14, RF-15, RF-16) | Terminada |
-| 4. Hospitalización: habitaciones y camas (RF-17), ingreso (RF-18, RF-19), egreso (RF-20) y tablero de camas con ocupación (RF-21) | En verificación |
-| 5. Farmacia y alertas | Pendiente |
+| 4. Hospitalización: habitaciones y camas (RF-17), ingreso (RF-18, RF-19), egreso (RF-20) y tablero de camas con ocupación (RF-21) | Terminada |
+| 5. Farmacia y alertas | En curso |
+| &nbsp;&nbsp;5A. Medicamentos (RF-22), lotes (RF-23), movimientos (RF-24), existencias (RF-25), salidas sin exceder lo disponible (RF-26) y lote sugerido sin vencidos (RF-28) | En verificación |
+| &nbsp;&nbsp;5B. Alertas de stock mínimo y caducidad (RF-27), avisos sin duplicados (RF-29) y pantalla de alertas (CU-10) | Pendiente |
 | 6. Dashboard | Pendiente |
-| 7. Cierre y demo | Pendiente |
+| 7. Cierre y demo (el cargador de datos de demostración ya está; faltan el respaldo y el repaso final) | En curso |

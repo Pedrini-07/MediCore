@@ -1,0 +1,17 @@
+@model MedicamentoFormViewModel
+@using MediCore.Web.Data.Configurations
+
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" maxlength="@MedicamentoConfiguration.LongitudMaximaNombre" autocomplete="off" autofocus aria-describedby="ayuda-nombre" />
+        <div id="ayuda-nombre" class="form-text">Incluye la presentación, por ejemplo: Paracetamol 500 mg tabletas. No puede repetirse.</div>
+        <span asp-validation-for="Nombre" class="text-danger small"></span>
+    </div>
+    <div class="col-12 col-md-6">
+        <label asp-for="StockMinimo" class="form-label"></label>
+        <input asp-for="StockMinimo" type="number" inputmode="numeric" min="0" max="@MedicamentoConfiguration.UnidadesMaximas" step="1" class="form-control" aria-describedby="ayuda-minimo" />
+        <div id="ayuda-minimo" class="form-text">Se avisa cuando las unidades disponibles lleguen a este número o bajen de él. Con 0 solo avisa al agotarse.</div>
+        <span asp-validation-for="StockMinimo" class="text-danger small"></span>
+    </div>
+</div>

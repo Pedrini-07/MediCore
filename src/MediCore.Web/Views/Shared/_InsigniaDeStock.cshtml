@@ -1,0 +1,10 @@
+@model NivelDeStock
+@{
+    var clase = Model switch
+    {
+        NivelDeStock.Normal => "text-bg-success",
+        NivelDeStock.Bajo => "text-bg-warning",
+        _ => "text-bg-danger",
+    };
+}
+<span class="badge @clase">@TextosDeInventario.Nombre(Model)</span>

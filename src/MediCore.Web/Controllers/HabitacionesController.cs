@@ -113,7 +113,8 @@ public class HabitacionesController(IHabitacionService habitaciones) : Controlle
             TempData["Error"] = resultado.Error;
         }
 
-        return RedirectToAction(nameof(Index), new { incluirInactivas = true });
+        // Texto y no bool: un bool se escribiría "True" en la dirección y aquí, como en los enlaces y en la casilla, es "true".
+        return RedirectToAction(nameof(Index), new { incluirInactivas = "true" });
     }
 
     [HttpPost]

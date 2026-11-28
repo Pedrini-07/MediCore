@@ -1,0 +1,222 @@
+@model DetalleDeMedicamento
+@using System.Globalization
+@{
+    ViewData["Title"] = Model.Nombre;
+    var puedeGestionar = User.IsInRole(Roles.Farmacia);
+    var cultura = CultureInfo.InvariantCulture;
+
+    var filtros = new Dictionary<string, string> { ["id"] = Model.Id.ToString() };
+    if (Model.IncluyeAgotados)
+    {
+        filtros["incluirAgotados"] = "true";
+    }
+
+    var paginacion = new PaginacionViewModel(
+        Model.Movimientos.Pagina, Model.Movimientos.TotalPaginas, Model.Movimientos.Total, "Detalle", filtros);
+
+    var sugerido = Model.LoteSugerido;
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Farmacia</a>
+        <h1 class="h3">@Model.Nombre</h1>
+        <p class="subtitulo">Existencias por lote y historial de movimientos.</p>
+    </div>
+    @if (puedeGestionar)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" asp-action="Editar" asp-route-id="@Model.Id"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+            @if (Model.Activo)
+            {
+                <a class="btn btn-primary" asp-controller="Lotes" asp-action="Crear" asp-route-medicamentoId="@Model.Id"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo lote</a>
+            }
+        </div>
+    }
+</div>
+
+<section class="panel mb-3" aria-label="Resumen de existencias">
+    <dl class="datos-cita mb-0">
+        <div><dt>Disponible (lotes vigentes)</dt><dd class="cifra">@Model.Disponible.ToString("N0")</dd></div>
+        <div><dt>Stock mínimo</dt><dd class="cifra">@Model.StockMinimo.ToString("N0")</dd></div>
+        <div>
+            <dt>Estado</dt>
+            <dd>
+                @if (Model.Activo)
+                {
+                    <partial name="_InsigniaDeStock" model="Model.Nivel" />
+                }
+                else
+                {
+                    <span class="badge text-bg-secondary">De baja</span>
+                }
+            </dd>
+        </div>
+        <div><dt>En lotes vencidos</dt><dd class="cifra">@Model.Vencidas.ToString("N0")</dd></div>
+    </dl>
+</section>
+
+@if (Model.Activo && Model.Nivel != NivelDeStock.Normal)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div>
+            @if (Model.Nivel == NivelDeStock.SinExistencias)
+            {
+                <span>No hay unidades disponibles de este medicamento.</span>
+            }
+            else
+            {
+                <span>Quedan @Model.Disponible.ToString("N0") unidades disponibles, en el mínimo (@Model.StockMinimo.ToString("N0")) o por debajo.</span>
+            }
+        </div>
+    </div>
+}
+
+@if (Model.Vencidas > 0)
+{
+    <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-x-octagon-fill" aria-hidden="true"></i>
+        <div>Hay @Model.Vencidas.ToString("N0") unidades en lotes vencidos. No se pueden surtir ni cuentan como disponibles: retíralas del inventario con un ajuste.</div>
+    </div>
+}
+
+@if (sugerido is not null)
+{
+    <section class="panel mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3" aria-label="Lote sugerido para surtir">
+        <div>
+            <div class="small text-muted fw-semibold">Lote sugerido para surtir</div>
+            <div class="fw-bold">@sugerido.NumeroLote</div>
+            <div class="text-muted small">Caduca el @sugerido.FechaCaducidad.ToString("dd/MM/yyyy", cultura) · @sugerido.Unidades.ToString("N0") unidades. Es el vigente que vence primero.</div>
+        </div>
+        @if (puedeGestionar)
+        {
+            <a class="btn btn-primary" asp-controller="Lotes" asp-action="Movimiento" asp-route-id="@sugerido.Id" asp-route-operacion="Salida"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> Registrar salida</a>
+        }
+    </section>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0">Lotes</h2>
+    @if (Model.IncluyeAgotados)
+    {
+        <a class="btn btn-sm btn-link" asp-action="Detalle" asp-route-id="@Model.Id">Ocultar lotes agotados</a>
+    }
+    else
+    {
+        <a class="btn btn-sm btn-link" asp-action="Detalle" asp-route-id="@Model.Id" asp-route-incluirAgotados="true">Mostrar lotes agotados</a>
+    }
+</div>
+
+@if (!Model.Lotes.Any())
+{
+    <div class="vacio">
+        <i class="bi bi-box-seam" aria-hidden="true"></i>
+        @if (Model.IncluyeAgotados)
+        {
+            <p>Este medicamento todavía no tiene lotes.</p>
+        }
+        else
+        {
+            <p>No hay lotes con unidades en existencia.</p>
+        }
+    </div>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-hover align-middle tabla-tarjetas">
+            <thead>
+                <tr>
+                    <th>Lote</th>
+                    <th>Caducidad</th>
+                    <th class="text-end">Unidades</th>
+                    <th>Estado</th>
+                    @if (puedeGestionar)
+                    {
+                        <th class="text-end">Acciones</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var lote in Model.Lotes)
+                {
+                    <tr>
+                        <td class="fw-bold tarjeta-titulo">
+                            @lote.NumeroLote
+                            @if (lote.Sugerido)
+                            {
+                                <span class="badge text-bg-info ms-1">Surtir primero</span>
+                            }
+                        </td>
+                        <td data-etiqueta="Caduca">@lote.FechaCaducidad.ToString("dd/MM/yyyy", cultura)</td>
+                        <td class="text-end cifra" data-etiqueta="Unidades">@lote.Unidades.ToString("N0")</td>
+                        <td data-etiqueta="Estado">
+                            @if (lote.Unidades == 0)
+                            {
+                                <span class="badge text-bg-secondary">Agotado</span>
+                            }
+                            else
+                            {
+                                <partial name="_InsigniaDeLote" model="lote.Estado" />
+                            }
+                        </td>
+                        @if (puedeGestionar)
+                        {
+                            <td class="text-end celda-acciones">
+                                <div class="acciones-fila">
+                                    @if (Model.Activo)
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary" asp-controller="Lotes" asp-action="Movimiento" asp-route-id="@lote.Id"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> Registrar movimiento</a>
+                                    }
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5 mb-2">Historial de movimientos</h2>
+
+@if (!Model.Movimientos.Elementos.Any())
+{
+    <div class="vacio">
+        <i class="bi bi-clock-history" aria-hidden="true"></i>
+        <p>Todavía no hay movimientos. Se registran con el alta de un lote y con cada entrada, salida o ajuste.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle tabla-tarjetas">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Lote</th>
+                    <th>Operación</th>
+                    <th class="text-end">Unidades</th>
+                    <th>Registró</th>
+                    <th>Observación</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var movimiento in Model.Movimientos.Elementos)
+                {
+                    <tr>
+                        <td class="tarjeta-titulo">@movimiento.Fecha.ToString("dd/MM/yyyy HH:mm", cultura)</td>
+                        <td data-etiqueta="Lote">@movimiento.NumeroLote</td>
+                        <td data-etiqueta="Operación">@TextosDeInventario.Nombre(movimiento.Tipo)</td>
+                        <td class="text-end cifra @(movimiento.Cantidad < 0 ? "movimiento-resta" : "movimiento-suma")" data-etiqueta="Unidades">@movimiento.Cantidad.ToString("+#,0;-#,0", cultura)</td>
+                        <td data-etiqueta="Registró">@movimiento.Usuario</td>
+                        <td data-etiqueta="Observación">@movimiento.Observacion</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<partial name="_Paginacion" model="paginacion" />

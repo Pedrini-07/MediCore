@@ -1,0 +1,11 @@
+@model EstadoDeLote
+@{
+    // El color acompaña al texto, nunca lo reemplaza: quien no distingue colores igual lee "Vencido".
+    var clase = Model switch
+    {
+        EstadoDeLote.Vigente => "text-bg-success",
+        EstadoDeLote.PorCaducar => "text-bg-warning",
+        _ => "text-bg-danger",
+    };
+}
+<span class="badge @clase">@TextosDeInventario.Nombre(Model)</span>
