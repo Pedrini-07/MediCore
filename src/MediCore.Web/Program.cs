@@ -2,10 +2,12 @@ using MediCore.Web.Authorization;
 using MediCore.Web.Data;
 using MediCore.Web.Data.Seed;
 using MediCore.Web.Domain.Entities;
+using MediCore.Web.Services.Alertas;
 using MediCore.Web.Services.Auditoria;
 using MediCore.Web.Services.Catalogos;
 using MediCore.Web.Services.Citas;
 using MediCore.Web.Services.Consultas;
+using MediCore.Web.Services.Dashboard;
 using MediCore.Web.Services.Habitaciones;
 using MediCore.Web.Services.Hospitalizaciones;
 using MediCore.Web.Services.Inventario;
@@ -103,6 +105,20 @@ builder.Services.AddScoped<IHospitalizacionService, HospitalizacionService>();
 builder.Services.Configure<InventarioOpciones>(builder.Configuration.GetSection(InventarioOpciones.Seccion));
 builder.Services.AddScoped<IMedicamentoService, MedicamentoService>();
 builder.Services.AddScoped<IInventarioService, InventarioService>();
+
+// Dashboard (RF-31, RF-32, CU-11): solo lee. Cuenta las citas y reutiliza los servicios de hospitalización y de alertas para camas y existencias.
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+
+// Alertas de inventario (RF-27, RF-29): el servicio calcula y avisa; el proceso en segundo plano (T-14) lo ejecuta solo cada cierto tiempo.
+// El proceso no se inicia en el entorno "Testing" (las pruebas lo ejecutan a mano, sin esperas) ni con Alertas:Habilitado = false.
+// La pantalla de alertas funciona en cualquier caso, porque usa el servicio directamente.
+builder.Services.Configure<AlertasOpciones>(builder.Configuration.GetSection(AlertasOpciones.Seccion));
+builder.Services.AddScoped<IAlertaInventarioService, AlertaInventarioService>();
+var opcionesDeAlertas = builder.Configuration.GetSection(AlertasOpciones.Seccion).Get<AlertasOpciones>() ?? new AlertasOpciones();
+if (opcionesDeAlertas.Habilitado && !builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddHostedService<AvisosDeInventarioWorker>();
+}
 
 var app = builder.Build();
 

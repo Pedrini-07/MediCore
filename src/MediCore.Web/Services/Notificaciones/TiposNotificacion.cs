@@ -2,7 +2,7 @@ namespace MediCore.Web.Services.Notificaciones;
 
 /// <summary>
 /// Códigos del campo "Tipo" de una notificación. Se agregan aquí a medida que cada módulo genere avisos
-/// (stock mínimo, medicamentos por vencer, camas...).
+/// (citas, inventario, y los que vengan).
 /// </summary>
 public static class TiposNotificacion
 {
@@ -10,4 +10,8 @@ public static class TiposNotificacion
     public const string CitaProgramada = "CITA_PROGRAMADA";
     public const string CitaCancelada = "CITA_CANCELADA";
     public const string CitaReprogramada = "CITA_REPROGRAMADA";
+
+    // Inventario (RF-27, RF-29): se avisa a Farmacia y a los Administradores. El de stock cubre tanto "stock bajo" como "sin existencias".
+    public const string StockMinimo = "STOCK_MINIMO";
+    public const string CaducidadProxima = "CADUCIDAD_PROXIMA";
 }

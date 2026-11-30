@@ -38,6 +38,14 @@
   --mc-linea: #dce4e8;
   --mc-linea-fuerte: #c3d0d6;
 
+  /* Gráficas del dashboard. Los tres colores se validaron con scripts/validate_palette.js (separación para daltonismo y contraste);
+     dashboard.js los lee de aquí, así la paleta vive en un solo lugar. Ningún texto usa estos colores: solo las marcas. */
+  --mc-graf-principal: #257de0;
+  --mc-graf-secundario: #00b894;
+  --mc-graf-apagado: #b4bdc3;     /* lo que se atenúa: stock mínimo y camas fuera de servicio */
+  --mc-graf-rejilla: #e7ebed;
+  --mc-graf-eje: #c3d0d6;
+
   --mc-radio-control: 10px;
   --mc-radio-tarjeta: 14px;
   --mc-ancho-menu: 15.5rem;
@@ -974,3 +982,78 @@ a { text-underline-offset: 0.2em; }
   .tabla-tarjetas .celda-acciones .acciones-fila:empty { display: none; }
   .tabla-tarjetas .celda-acciones .btn { flex: 1 1 auto; }
 }
+
+/* ---------- Dashboard (indicadores y gráficas) ---------- */
+.filtros-dashboard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.filtros-dashboard .form-label { margin-bottom: 0.25rem; font-size: 0.875rem; font-weight: 600; }
+.atajos-periodo { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.atajos-periodo .btn.active { background: var(--mc-petroleo); border-color: var(--mc-petroleo); color: #fff; }
+@media (min-width: 992px) {
+  .atajos-periodo { margin-left: auto; }
+}
+
+.nota-filtro {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 0 0 1.5rem;
+  color: var(--mc-tinta-suave);
+  font-size: 0.9rem;
+}
+
+.panel-cabecera { margin-bottom: 1rem; }
+.panel-cabecera h2 { margin: 0; }
+.subtitulo-seccion { margin: 0.2rem 0 0; color: var(--mc-tinta-suave); font-size: 0.9rem; }
+
+/* Cifras grandes: cada una es una etiqueta y un número. Los números son proporcionales (no tabulares) porque están solos. */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+.indicador {
+  padding: 0.8rem 1rem;
+  background: var(--mc-lienzo);
+  border-radius: var(--mc-radio-control);
+}
+.indicador dt { color: var(--mc-tinta-suave); font-size: 0.85rem; font-weight: 600; }
+.indicador dd { margin: 0.1rem 0 0; color: var(--mc-tinta); font-size: 1.9rem; font-weight: 700; line-height: 1.15; }
+
+.nota-indicador {
+  margin: 0 0 1rem;
+  color: var(--mc-tinta-suave);
+  font-size: 0.9rem;
+}
+.nota-indicador > .bi { margin-right: 0.4rem; }
+.nota-indicador strong { color: var(--mc-tinta); }
+
+/* El lienzo de Chart.js necesita un contenedor con alto fijo; la gráfica se ajusta a él. */
+.grafica { position: relative; width: 100%; }
+.grafica canvas { display: block; }
+.grafica-citas { height: 9.5rem; }
+.grafica-camas { height: 8.5rem; }
+.grafica-existencias { height: calc(var(--categorias, 1) * 2.9rem + 3.5rem); }
+
+/* En la pantalla ancha, las cifras de existencias se apilan a un lado de la gráfica. */
+@media (min-width: 992px) {
+  .indicadores-columna { grid-template-columns: 1fr; margin-bottom: 0; }
+}
+
+/* En el celular las tres cifras de cada bloque caben en una sola fila, un poco más compactas. */
+@media (max-width: 575.98px) {
+  .indicadores { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+  .indicador { padding: 0.65rem 0.7rem; }
+  .indicador dt { font-size: 0.78rem; }
+  .indicador dd { font-size: 1.55rem; }
+}
+
+.tabla-alterna { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--mc-linea); }
+.tabla-alterna summary { color: var(--mc-petroleo); font-weight: 600; cursor: pointer; }
+.tabla-alterna[open] summary { margin-bottom: 0.75rem; }

@@ -3,7 +3,7 @@
 Sistema inteligente de gestión hospitalaria — **prototipo académico**.
 Usa exclusivamente datos ficticios y no debe utilizarse para decisiones clínicas reales.
 
-Tecnologías: C#, ASP.NET Core MVC (.NET 10), Entity Framework Core, SQL Server, ASP.NET Core Identity, Bootstrap y xUnit.
+Tecnologías: C#, ASP.NET Core MVC (.NET 10), Entity Framework Core, SQL Server, ASP.NET Core Identity, Bootstrap, JavaScript con Chart.js y xUnit.
 
 ## Requisitos
 
@@ -74,6 +74,26 @@ Se puede pedir otra vez sin miedo: **no duplica nada** (si todo ya estaba, avisa
 cierra la terminal o ejecuta `Remove-Item Env:Demostracion__Cargar, Env:Demostracion__Password`. Para empezar de cero, borra la base
 de datos `MediCore` desde SSMS y vuelve a ejecutar la aplicación. Detalles y motivos en `docs/decisiones.md` (T-43).
 
+## Alertas de inventario
+
+La pantalla **Alertas** (Farmacia y Administrador) muestra los medicamentos con stock en el mínimo o por debajo y los lotes que caducan pronto.
+Además, un proceso en segundo plano revisa el inventario **al arrancar y cada 30 minutos** y deja un aviso en la bandeja de Farmacia y
+Administración, como máximo uno por situación y por día. Se ajusta en `appsettings.json`:
+
+```
+"Inventario": { "DiasAvisoCaducidad": 30 },
+"Alertas": { "Habilitado": true, "IntervaloMinutos": 30 }
+```
+
+Con `Habilitado: false` el proceso no corre (la pantalla sigue funcionando). Detalles y motivos en `docs/decisiones.md` (T-42 y T-44).
+
+## Dashboard
+
+La pantalla **Dashboard** (Dirección y Administrador, solo lectura) muestra las **citas** programadas, atendidas y canceladas del periodo que elijas
+(por defecto, el mes en curso; también *Hoy*, *Esta semana*, *Este mes* y *Todas*), la **ocupación de camas** y las **existencias críticas** (medicamentos
+con stock en el mínimo o por debajo). El periodo solo cambia las citas: camas y existencias son las de hoy. Las gráficas usan Chart.js, que viaja dentro del
+proyecto (`wwwroot/lib/chartjs`), y las cifras salen de consultas reales a la base de datos. No necesita configuración. Detalles y motivos en `docs/decisiones.md` (T-45).
+
 ## Pruebas
 
 ```
@@ -99,7 +119,7 @@ src/MediCore.Web/
   Services/            reglas de negocio, una carpeta por módulo
   ViewModels/          datos que necesita cada pantalla
   Views/               pantallas (Razor)
-  wwwroot/lib/         Bootstrap, iconos y tipografía locales (la demo funciona sin internet)
+  wwwroot/lib/         Bootstrap, iconos, tipografía y Chart.js locales (la demo funciona sin internet)
 tests/MediCore.Tests/  pruebas xUnit
 ```
 
@@ -123,8 +143,8 @@ tests/MediCore.Tests/  pruebas xUnit
 | &nbsp;&nbsp;2B. Cancelar y reprogramar (RF-11), avisos al médico (RF-13) y bandeja mínima | Terminada |
 | 3. Consultas y diagnósticos (RF-14, RF-15, RF-16) | Terminada |
 | 4. Hospitalización: habitaciones y camas (RF-17), ingreso (RF-18, RF-19), egreso (RF-20) y tablero de camas con ocupación (RF-21) | Terminada |
-| 5. Farmacia y alertas | En curso |
-| &nbsp;&nbsp;5A. Medicamentos (RF-22), lotes (RF-23), movimientos (RF-24), existencias (RF-25), salidas sin exceder lo disponible (RF-26) y lote sugerido sin vencidos (RF-28) | En verificación |
-| &nbsp;&nbsp;5B. Alertas de stock mínimo y caducidad (RF-27), avisos sin duplicados (RF-29) y pantalla de alertas (CU-10) | Pendiente |
-| 6. Dashboard | Pendiente |
+| 5. Farmacia y alertas | Terminada |
+| &nbsp;&nbsp;5A. Medicamentos (RF-22), lotes (RF-23), movimientos (RF-24), existencias (RF-25), salidas sin exceder lo disponible (RF-26) y lote sugerido sin vencidos (RF-28) | Terminada |
+| &nbsp;&nbsp;5B. Alertas de stock mínimo y caducidad (RF-27), avisos sin duplicados (RF-29) y pantalla de alertas (CU-10) | Terminada |
+| 6. Dashboard: citas por estado (RF-31), ocupación de camas y existencias críticas con gráficas (RF-32, CU-11) | En verificación |
 | 7. Cierre y demo (el cargador de datos de demostración ya está; faltan el respaldo y el repaso final) | En curso |

@@ -17,9 +17,9 @@ public class NotificacionService(AppDbContext db, TimeProvider reloj) : INotific
         CancellationToken cancellationToken = default)
     {
         // Primera línea de defensa (RN-06): revisar si ya hay una igual sin leer.
-        // La segunda línea es el índice único filtrado de la tabla Notificaciones.
-        // Pendiente para la etapa de alertas: si dos procesos compiten exactamente al mismo tiempo, el segundo
-        // recibiría un error de la base de datos; se tratará cuando exista el proceso en segundo plano.
+        // La segunda línea es el índice único filtrado de la tabla Notificaciones: si dos procesos compiten exactamente al mismo
+        // tiempo (el segundo pasa esta revisión antes de que el primero guarde), la base de datos rechaza al segundo. Eso no es un
+        // error: significa que la notificación ya existe, así que se responde "no se creó", igual que en la primera línea.
         if (claveDeduplicacion is not null)
         {
             var yaExiste = await db.Notificaciones.AnyAsync(
@@ -34,7 +34,7 @@ public class NotificacionService(AppDbContext db, TimeProvider reloj) : INotific
             }
         }
 
-        db.Notificaciones.Add(new Notificacion
+        var notificacion = new Notificacion
         {
             UsuarioDestinoId = usuarioDestinoId,
             Tipo = tipo,
@@ -44,10 +44,22 @@ public class NotificacionService(AppDbContext db, TimeProvider reloj) : INotific
             ClaveDeduplicacion = claveDeduplicacion,
             EntidadTipo = entidadTipo,
             EntidadId = entidadId,
-        });
+        };
+        db.Notificaciones.Add(notificacion);
 
-        await db.SaveChangesAsync(cancellationToken);
-        return true;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (Exception excepcion) when (claveDeduplicacion is not null && Concurrencia.EsClaveDuplicada(excepcion))
+        {
+            // Solo se atiende el duplicado (2601/2627); un bloqueo mutuo (1205) sigue saliendo como error porque, si quien nos llamó
+            // tiene una transacción abierta, ya fue deshecha. La fila rechazada se olvida para que, si este contexto se sigue usando
+            // (el proceso de alertas crea muchas), no intente guardarla otra vez en la siguiente llamada.
+            db.Entry(notificacion).State = EntityState.Detached;
+            return false;
+        }
     }
 
     public Task<int> ContarSinLeerAsync(string usuarioId, CancellationToken cancellationToken = default) =>

@@ -1,8 +1,10 @@
 using MediCore.Tests.Helpers;
 using MediCore.Web.Data;
 using MediCore.Web.Domain.Entities;
+using MediCore.Web.Services.Comunes;
 using MediCore.Web.Services.Notificaciones;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace MediCore.Tests.Servicios;
 
@@ -89,6 +91,77 @@ public class NotificacionServiceTests(TestDatabase db) : IClassFixture<TestDatab
             NuevaNotificacion(usuarioId, "STOCK_MINIMO:4"));
 
         await Assert.ThrowsAnyAsync<DbUpdateException>(() => contexto.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Un_duplicado_rechazado_por_la_base_de_datos_se_reconoce_como_clave_duplicada()
+    {
+        var usuarioId = await CrearUsuarioAsync();
+
+        await using var contexto = db.CrearContexto();
+        contexto.Notificaciones.AddRange(
+            NuevaNotificacion(usuarioId, "STOCK_MINIMO:5"),
+            NuevaNotificacion(usuarioId, "STOCK_MINIMO:5"));
+
+        var error = await Assert.ThrowsAnyAsync<DbUpdateException>(() => contexto.SaveChangesAsync());
+
+        Assert.True(Concurrencia.EsClaveDuplicada(error));
+        Assert.True(Concurrencia.EsConflicto(error));
+    }
+
+    [Fact]
+    public void Otros_errores_no_se_confunden_con_una_clave_duplicada()
+    {
+        Assert.False(Concurrencia.EsClaveDuplicada(new InvalidOperationException("otro error")));
+        Assert.False(Concurrencia.EsClaveDuplicada(new DbUpdateException("sin detalle de SQL", new InvalidOperationException())));
+    }
+
+    [Fact]
+    public async Task Si_otro_proceso_la_crea_justo_entre_la_revision_y_el_guardado_responde_false_sin_fallar()
+    {
+        // La carrera que RN-06 deja a la base de datos: el servicio revisa y NO la encuentra, pero antes de que guarde, otro proceso la guarda.
+        // Se provoca a propósito: el interceptor inserta la notificación competidora justo cuando el servicio está por guardar la suya.
+        var usuarioId = await CrearUsuarioAsync();
+        const string clave = "STOCK_MINIMO:6";
+
+        var competidor = new InsertaAntesDeGuardar(async () =>
+        {
+            await using var otroProceso = db.CrearContexto();
+            otroProceso.Notificaciones.Add(NuevaNotificacion(usuarioId, clave));
+            await otroProceso.SaveChangesAsync();
+        });
+        var opciones = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(db.ConnectionString).AddInterceptors(competidor).Options;
+
+        await using var contexto = new AppDbContext(opciones);
+
+        var creada = await CrearAsync(contexto, usuarioId, clave);
+
+        Assert.False(creada);
+        Assert.True(competidor.Ejecutado);
+        Assert.Equal(1, await contexto.Notificaciones.CountAsync(n => n.UsuarioDestinoId == usuarioId && n.ClaveDeduplicacion == clave));
+
+        // La fila rechazada no se queda pendiente en el contexto: si se sigue usando, la siguiente notificación se guarda sin problema.
+        Assert.Empty(contexto.ChangeTracker.Entries<Notificacion>());
+        Assert.True(await CrearAsync(contexto, usuarioId, "STOCK_MINIMO:7"));
+        Assert.Equal(2, await contexto.Notificaciones.CountAsync(n => n.UsuarioDestinoId == usuarioId));
+    }
+
+    /// <summary>Ejecuta una acción justo antes del primer guardado del contexto: sirve para simular a "otro proceso" que se adelanta.</summary>
+    private sealed class InsertaAntesDeGuardar(Func<Task> accion) : SaveChangesInterceptor
+    {
+        public bool Ejecutado { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!Ejecutado)
+            {
+                Ejecutado = true;
+                await accion();
+            }
+
+            return result;
+        }
     }
 
     private static Notificacion NuevaNotificacion(string usuarioId, string clave) => new()

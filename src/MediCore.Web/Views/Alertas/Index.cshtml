@@ -1,0 +1,126 @@
+@model AlertasDeInventario
+@using System.Globalization
+@{
+    ViewData["Title"] = "Alertas de inventario";
+    var cultura = CultureInfo.InvariantCulture;
+
+    string Plazo(int dias) => dias switch
+    {
+        0 => "Hoy",
+        1 => "Mañana",
+        _ => dias + " días",
+    };
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 class="h3">Alertas de inventario</h1>
+        <p class="subtitulo">
+            Medicamentos con stock en el mínimo o por debajo, y lotes que caducan en los próximos @Model.DiasAviso días.
+            Situación al @(Model.Fecha.ToString("dd/MM/yyyy", cultura)).
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-controller="Medicamentos" asp-action="Index"><i class="bi bi-capsule" aria-hidden="true"></i> Ir a Farmacia</a>
+</div>
+
+@if (Model.Total == 0)
+{
+    <div class="vacio">
+        <i class="bi bi-check-circle" aria-hidden="true"></i>
+        <p>No hay alertas. Todos los medicamentos activos están por encima de su mínimo y ningún lote caduca en los próximos @Model.DiasAviso días.</p>
+    </div>
+}
+else
+{
+    <section class="mb-4" aria-labelledby="titulo-stock">
+        <h2 class="h5" id="titulo-stock">Stock bajo <span class="badge text-bg-secondary">@Model.Stock.Count</span></h2>
+
+        @if (Model.Stock.Count == 0)
+        {
+            <p class="text-muted">Ningún medicamento está en su mínimo.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle tabla-tarjetas">
+                    <thead>
+                        <tr>
+                            <th>Medicamento</th>
+                            <th class="text-end">Disponible</th>
+                            <th class="text-end">Mínimo</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var alerta in Model.Stock)
+                        {
+                            <tr>
+                                <td class="fw-bold tarjeta-titulo">@alerta.Nombre</td>
+                                <td class="text-end cifra" data-etiqueta="Disponible">@alerta.Disponible.ToString("N0")</td>
+                                <td class="text-end cifra" data-etiqueta="Mínimo">@alerta.StockMinimo.ToString("N0")</td>
+                                <td data-etiqueta="Estado">
+                                    <div class="d-flex flex-wrap gap-1 justify-content-end justify-content-sm-start">
+                                        <partial name="_InsigniaDeStock" model="alerta.Nivel" />
+                                        @if (alerta.Vencidas > 0)
+                                        {
+                                            <span class="badge text-bg-danger">@alerta.Vencidas.ToString("N0") vencidas</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="text-end celda-acciones">
+                                    <div class="acciones-fila">
+                                        <a class="btn btn-sm btn-outline-primary" asp-controller="Medicamentos" asp-action="Detalle" asp-route-id="@alerta.MedicamentoId"><i class="bi bi-eye" aria-hidden="true"></i> Ver</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="mb-4" aria-labelledby="titulo-caducidad">
+        <h2 class="h5" id="titulo-caducidad">Lotes por caducar <span class="badge text-bg-secondary">@Model.Caducidad.Count</span></h2>
+
+        @if (Model.Caducidad.Count == 0)
+        {
+            <p class="text-muted">Ningún lote con unidades caduca en los próximos @Model.DiasAviso días.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle tabla-tarjetas">
+                    <thead>
+                        <tr>
+                            <th>Medicamento</th>
+                            <th>Lote</th>
+                            <th>Caduca</th>
+                            <th>Falta</th>
+                            <th class="text-end">Unidades</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var alerta in Model.Caducidad)
+                        {
+                            <tr>
+                                <td class="fw-bold tarjeta-titulo">@alerta.Medicamento</td>
+                                <td data-etiqueta="Lote">@alerta.NumeroLote</td>
+                                <td data-etiqueta="Caduca">@alerta.FechaCaducidad.ToString("dd/MM/yyyy", cultura)</td>
+                                <td data-etiqueta="Falta"><span class="badge @(alerta.DiasRestantes <= 7 ? "text-bg-danger" : "text-bg-warning")">@Plazo(alerta.DiasRestantes)</span></td>
+                                <td class="text-end cifra" data-etiqueta="Unidades">@alerta.Unidades.ToString("N0")</td>
+                                <td class="text-end celda-acciones">
+                                    <div class="acciones-fila">
+                                        <a class="btn btn-sm btn-outline-primary" asp-controller="Medicamentos" asp-action="Detalle" asp-route-id="@alerta.MedicamentoId"><i class="bi bi-eye" aria-hidden="true"></i> Ver</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
