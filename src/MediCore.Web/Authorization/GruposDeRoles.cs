@@ -21,6 +21,9 @@ public static class GruposDeRoles
     /// <summary>Quién puede consultar medicamentos, lotes, existencias y movimientos. Solo Farmacia los registra (sección 3 de decisiones.md): el Administrador únicamente consulta.</summary>
     public const string ConsultaInventario = Roles.Administrador + "," + Roles.Farmacia;
 
+    /// <summary>Quién ve el dashboard de indicadores (RF-31, RF-32, CU-11): Dirección, que toma decisiones con él, y el Administrador. Es solo consulta.</summary>
+    public const string ConsultaDashboard = Roles.Administrador + "," + Roles.Direccion;
+
     /// <summary>
     /// Cualquier persona con un rol del sistema. Sirve para lo que es de cada usuario y no depende de su función, como ver sus propias
     /// notificaciones (RF-30). Sigue exigiendo un rol: la guardia de ControladoresTests pide que toda acción declare quién la puede usar.

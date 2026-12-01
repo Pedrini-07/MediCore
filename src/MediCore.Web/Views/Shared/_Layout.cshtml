@@ -13,6 +13,7 @@
     var esMedico = User.IsInRole(Roles.Medico);
     var veHospitalizacion = User.EstaEnAlgunRol(GruposDeRoles.GestionHospitalizacion);
     var veInventario = User.EstaEnAlgunRol(GruposDeRoles.ConsultaInventario);
+    var veDashboard = User.EstaEnAlgunRol(GruposDeRoles.ConsultaDashboard);
 
     // Para resaltar la sección en la que está la persona.
     var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -82,6 +83,14 @@
                                         @await Component.InvokeAsync("NotificacionesPendientes")
                                     </a>
                                 </li>
+                                @if (veDashboard)
+                                {
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Dashboard"))" asp-controller="Dashboard" asp-action="Index" aria-current="@Actual("Dashboard")">
+                                            <i class="bi bi-bar-chart-line" aria-hidden="true"></i> Dashboard
+                                        </a>
+                                    </li>
+                                }
                                 @if (veAgenda)
                                 {
                                     <li>
@@ -132,6 +141,11 @@
                                     <li>
                                         <a class="menu-enlace@(Clase(seccionFarmacia))" asp-controller="Medicamentos" asp-action="Index" aria-current="@Actual(seccionFarmacia)">
                                             <i class="bi bi-capsule" aria-hidden="true"></i> Farmacia
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="menu-enlace@(Clase("Alertas"))" asp-controller="Alertas" asp-action="Index" aria-current="@Actual("Alertas")">
+                                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Alertas
                                         </a>
                                     </li>
                                 }

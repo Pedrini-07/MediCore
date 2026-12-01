@@ -22,6 +22,8 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         "/Hospitalizacion",
         "/Habitaciones", "/Habitaciones/Crear",
         "/Medicamentos", "/Medicamentos/Crear",
+        "/Alertas",
+        "/Dashboard",
         "/Notificaciones",
     ];
 
@@ -38,6 +40,10 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
             "/Habitaciones", "/Habitaciones/Crear",
             // En farmacia el Administrador solo consulta: puede ver los medicamentos, pero no crearlos (sección 3 de decisiones.md).
             "/Medicamentos",
+            // Las alertas de inventario (CU-10) también son solo consulta para el Administrador.
+            "/Alertas",
+            // El dashboard (CU-11) es de consulta para el Administrador y la Dirección.
+            "/Dashboard",
             "/Notificaciones",
         ],
         // Recepción es la única que registra pacientes y programa citas; consulta médicos y especialidades.
@@ -48,8 +54,9 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         // La Enfermería consulta pacientes y es quien trabaja el tablero de camas (RF-18 a RF-21); las habitaciones y camas las administra solo el Administrador.
         [Roles.Enfermeria] = ["/Pacientes", "/Hospitalizacion", "/Notificaciones"],
         // Farmacia gestiona medicamentos, lotes y movimientos (RF-22 a RF-26).
-        [Roles.Farmacia] = ["/Medicamentos", "/Medicamentos/Crear", "/Notificaciones"],
-        [Roles.Direccion] = ["/Notificaciones"],
+        [Roles.Farmacia] = ["/Medicamentos", "/Medicamentos/Crear", "/Alertas", "/Notificaciones"],
+        // La Dirección toma decisiones con el dashboard (RF-31, RF-32); no abre ninguna otra pantalla operativa.
+        [Roles.Direccion] = ["/Dashboard", "/Notificaciones"],
     };
 
     private static bool EsAccesoDenegado(HttpResponseMessage respuesta) =>

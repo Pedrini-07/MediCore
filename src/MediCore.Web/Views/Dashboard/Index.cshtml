@@ -1,0 +1,273 @@
+@model DashboardViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Dashboard";
+
+    var cultura = CultureInfo.InvariantCulture;
+    var resumen = Model.Resumen;
+    var citas = resumen.Citas;
+    var camas = resumen.Camas;
+    var criticas = resumen.Existencias;
+
+    string Iso(DateOnly fecha) => fecha.ToString("yyyy-MM-dd", cultura);
+    string Fecha(DateOnly fecha) => fecha.ToString("dd/MM/yyyy", cultura);
+    string Cifra(int valor) => valor.ToString("N0");
+    string Plural(int cantidad, string singular, string plural) => cantidad == 1 ? singular : plural;
+
+    // Un atajo del filtro es el mismo "Index" con las fechas ya puestas. "Todas" lleva los dos campos vacíos a propósito:
+    // así el controlador distingue "pidió todo" de "es la primera visita" (que muestra el mes en curso).
+    string EnlaceDelPeriodo(PeriodoDeCitas periodo) =>
+        Url.Action("Index", "Dashboard", new { desde = Iso(periodo.Desde!.Value), hasta = Iso(periodo.Hasta!.Value) })!;
+    var enlaceDeTodo = Url.Action("Index", "Dashboard")! + "?desde=&hasta=";
+
+    string Activo(PeriodoDeCitas atajo) => Model.Periodo == atajo ? " active" : string.Empty;
+    string Actual(PeriodoDeCitas atajo) => Model.Periodo == atajo ? "true" : "false";
+
+    var textoDeCitas =
+        $"{Cifra(citas.Programadas)} {Plural(citas.Programadas, "programada", "programadas")}, " +
+        $"{Cifra(citas.Atendidas)} {Plural(citas.Atendidas, "atendida", "atendidas")} y " +
+        $"{Cifra(citas.Canceladas)} {Plural(citas.Canceladas, "cancelada", "canceladas")}";
+
+    var porcentajeDeCamas = camas.Porcentaje.ToString("0.#", cultura);
+    var textoDeCamas =
+        $"{Cifra(camas.Ocupadas)} {Plural(camas.Ocupadas, "ocupada", "ocupadas")}, " +
+        $"{Cifra(camas.Libres)} {Plural(camas.Libres, "libre", "libres")} y " +
+        $"{Cifra(camas.FueraDeServicio)} fuera de servicio";
+
+    var graficadas = Math.Min(criticas.Total, DatosDeGrafica.MaximoDeMedicamentosGraficados);
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <h1 class="h3">Dashboard</h1>
+        <p class="subtitulo">Citas, ocupación de camas y existencias críticas del hospital.</p>
+    </div>
+</div>
+
+@if (Model.AvisoDePeriodo is not null)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="status">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div>@Model.AvisoDePeriodo</div>
+    </div>
+}
+
+@* Un solo renglón de filtros, arriba de todo. El periodo solo cambia las citas; la nota de abajo lo dice para que nadie espere otra cosa. *@
+<form method="get" asp-action="Index" class="filtros-dashboard" aria-label="Periodo de las citas">
+    <div>
+        <label for="desde" class="form-label">Desde</label>
+        <input type="date" id="desde" name="desde" value="@(Model.Periodo.Desde is { } desde ? Iso(desde) : string.Empty)" class="form-control" />
+    </div>
+    <div>
+        <label for="hasta" class="form-label">Hasta</label>
+        <input type="date" id="hasta" name="hasta" value="@(Model.Periodo.Hasta is { } hasta ? Iso(hasta) : string.Empty)" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-primary">Aplicar</button>
+
+    <div class="atajos-periodo" role="group" aria-label="Periodos rápidos">
+        <a class="btn btn-sm btn-outline-secondary@(Activo(Model.AtajoHoy))" href="@EnlaceDelPeriodo(Model.AtajoHoy)" aria-current="@Actual(Model.AtajoHoy)">Hoy</a>
+        <a class="btn btn-sm btn-outline-secondary@(Activo(Model.AtajoSemana))" href="@EnlaceDelPeriodo(Model.AtajoSemana)" aria-current="@Actual(Model.AtajoSemana)">Esta semana</a>
+        <a class="btn btn-sm btn-outline-secondary@(Activo(Model.AtajoMes))" href="@EnlaceDelPeriodo(Model.AtajoMes)" aria-current="@Actual(Model.AtajoMes)">Este mes</a>
+        <a class="btn btn-sm btn-outline-secondary@(Model.Periodo.EsTodo ? " active" : string.Empty)" href="@enlaceDeTodo" aria-current="@(Model.Periodo.EsTodo ? "true" : "false")">Todas</a>
+    </div>
+</form>
+<p class="nota-filtro">
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    El periodo solo aplica a las citas. Las camas y las existencias críticas muestran cómo están hoy, @(Fecha(resumen.Hoy)).
+</p>
+
+<div class="row g-4 mb-4">
+    @* ------------------------------------------------ Citas (RF-31) ------------------------------------------------ *@
+    <div class="col-12 col-xl-6">
+        <section class="panel h-100" aria-labelledby="titulo-citas">
+            <div class="panel-cabecera">
+                <h2 class="h5" id="titulo-citas">Citas</h2>
+                <p class="subtitulo-seccion" data-indicador="citas-periodo">@Model.DescripcionDelPeriodo, según el día en que empieza cada cita.</p>
+            </div>
+
+            <dl class="indicadores">
+                <div class="indicador" data-indicador="citas-programadas" data-valor="@citas.Programadas">
+                    <dt>Programadas</dt>
+                    <dd>@Cifra(citas.Programadas)</dd>
+                </div>
+                <div class="indicador" data-indicador="citas-atendidas" data-valor="@citas.Atendidas">
+                    <dt>Atendidas</dt>
+                    <dd>@Cifra(citas.Atendidas)</dd>
+                </div>
+                <div class="indicador" data-indicador="citas-canceladas" data-valor="@citas.Canceladas">
+                    <dt>Canceladas</dt>
+                    <dd>@Cifra(citas.Canceladas)</dd>
+                </div>
+            </dl>
+
+            @if (citas.ProgramadasVencidas > 0)
+            {
+                <p class="nota-indicador" data-indicador="citas-vencidas" data-valor="@citas.ProgramadasVencidas">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    De las programadas, <strong>@Cifra(citas.ProgramadasVencidas)</strong> @(Plural(citas.ProgramadasVencidas, "ya pasó sin atenderse", "ya pasaron sin atenderse")).
+                </p>
+            }
+
+            @if (citas.Total == 0)
+            {
+                <div class="vacio" data-indicador="citas-vacio">
+                    <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                    <p>No hay citas en este periodo. Cambia las fechas o elige "Todas".</p>
+                </div>
+            }
+            else
+            {
+                <p class="nota-indicador" data-indicador="citas-total" data-valor="@citas.Total">
+                    Total del periodo: <strong>@Cifra(citas.Total)</strong> @(Plural(citas.Total, "cita", "citas")).
+                </p>
+                <div class="grafica grafica-citas">
+                    <canvas role="img" aria-label="Citas del periodo: @(textoDeCitas)." data-grafica="@Model.GraficaDeCitas.AJson()"></canvas>
+                </div>
+            }
+        </section>
+    </div>
+
+    @* --------------------------------------------- Camas (RF-32) --------------------------------------------- *@
+    <div class="col-12 col-xl-6">
+        <section class="panel h-100" aria-labelledby="titulo-camas">
+            <div class="panel-cabecera">
+                <h2 class="h5" id="titulo-camas">Ocupación de camas</h2>
+                <p class="subtitulo-seccion">Situación al @(Fecha(resumen.Hoy)).</p>
+            </div>
+
+            @if (camas.Total == 0)
+            {
+                <div class="vacio" data-indicador="camas-vacio">
+                    <i class="bi bi-hospital" aria-hidden="true"></i>
+                    <p>Todavía no hay camas registradas. El administrador las da de alta en Habitaciones.</p>
+                </div>
+            }
+            else
+            {
+                <dl class="indicadores">
+                    <div class="indicador" data-indicador="camas-ocupadas" data-valor="@camas.Ocupadas">
+                        <dt>Ocupadas</dt>
+                        <dd>@Cifra(camas.Ocupadas)</dd>
+                    </div>
+                    <div class="indicador" data-indicador="camas-libres" data-valor="@camas.Libres">
+                        <dt>Libres</dt>
+                        <dd>@Cifra(camas.Libres)</dd>
+                    </div>
+                    <div class="indicador" data-indicador="camas-fuera" data-valor="@camas.FueraDeServicio">
+                        <dt>Fuera de servicio</dt>
+                        <dd>@Cifra(camas.FueraDeServicio)</dd>
+                    </div>
+                </dl>
+
+                @if (camas.EnServicio == 0)
+                {
+                    <p class="nota-indicador" data-indicador="camas-porcentaje" data-valor="0">
+                        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                        Ninguna cama está en servicio, así que no hay porcentaje de ocupación.
+                    </p>
+                }
+                else
+                {
+                    <p class="nota-indicador" data-indicador="camas-porcentaje" data-valor="@porcentajeDeCamas">
+                        Ocupación: <strong>@porcentajeDeCamas %</strong> de las @Cifra(camas.EnServicio) @(Plural(camas.EnServicio, "cama en servicio", "camas en servicio")).
+                    </p>
+                }
+
+                <div class="grafica grafica-camas">
+                    <canvas role="img" aria-label="Camas: @(textoDeCamas)." data-grafica="@Model.GraficaDeCamas.AJson()"></canvas>
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+@* ----------------------------------------- Existencias críticas (RF-32) ----------------------------------------- *@
+<section class="panel mb-4" aria-labelledby="titulo-existencias">
+    <div class="panel-cabecera">
+        <h2 class="h5" id="titulo-existencias">Existencias críticas</h2>
+        <p class="subtitulo-seccion">Medicamentos activos con stock en el mínimo o por debajo, al @(Fecha(resumen.Hoy)).</p>
+    </div>
+
+    @if (criticas.Total == 0)
+    {
+        <div class="vacio" data-indicador="existencias-vacio">
+            <i class="bi bi-check-circle" aria-hidden="true"></i>
+            <p>Ningún medicamento activo está en su mínimo.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <div class="col-12 col-lg-4 col-xl-3">
+                <dl class="indicadores indicadores-columna">
+                    <div class="indicador" data-indicador="existencias-criticas" data-valor="@criticas.Total">
+                        <dt>Con alerta</dt>
+                        <dd>@Cifra(criticas.Total)</dd>
+                    </div>
+                    <div class="indicador" data-indicador="existencias-agotadas" data-valor="@criticas.SinExistencias">
+                        <dt>Sin existencias</dt>
+                        <dd>@Cifra(criticas.SinExistencias)</dd>
+                    </div>
+                    <div class="indicador" data-indicador="existencias-bajas" data-valor="@criticas.StockBajo">
+                        <dt>Stock bajo</dt>
+                        <dd>@Cifra(criticas.StockBajo)</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="col-12 col-lg-8 col-xl-9">
+                <div class="grafica grafica-existencias" style="--categorias:@graficadas">
+                    <canvas role="img" aria-label="Existencias críticas: disponibles contra stock mínimo de @Cifra(graficadas) @Plural(graficadas, "medicamento", "medicamentos"), del más grave al menos grave." data-grafica="@Model.GraficaDeExistencias.AJson()"></canvas>
+                </div>
+
+                @if (criticas.Total > graficadas)
+                {
+                    <p class="nota-indicador mt-3 mb-0">
+                        La gráfica muestra los @Cifra(graficadas) más graves; la tabla lista los @(Cifra(criticas.Total)).
+                    </p>
+                }
+            </div>
+        </div>
+
+        @* La misma información que la gráfica, en texto: sirve con lector de pantalla y cuando no se puede apuntar con el ratón. *@
+        <details class="tabla-alterna">
+            <summary>Ver como tabla</summary>
+            <div class="table-responsive">
+                <table class="table align-middle tabla-tarjetas mb-0">
+                    <thead>
+                        <tr>
+                            <th>Medicamento</th>
+                            <th class="text-end">Disponible</th>
+                            <th class="text-end">Mínimo</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var alerta in criticas.Medicamentos)
+                        {
+                            <tr data-medicamento-id="@alerta.MedicamentoId">
+                                <td class="fw-bold tarjeta-titulo">@alerta.Nombre</td>
+                                <td class="text-end cifra" data-etiqueta="Disponible">@Cifra(alerta.Disponible)</td>
+                                <td class="text-end cifra" data-etiqueta="Mínimo">@Cifra(alerta.StockMinimo)</td>
+                                <td data-etiqueta="Estado"><partial name="_InsigniaDeStock" model="alerta.Nivel" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+
+        @if (Model.PuedeVerAlertas)
+        {
+            <a class="btn btn-sm btn-outline-secondary mt-3" asp-controller="Alertas" asp-action="Index">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Ver todas las alertas de inventario
+            </a>
+        }
+    }
+</section>
+
+@section Scripts {
+    @* Chart.js se sirve desde wwwroot/lib (no desde un CDN) para que la demo funcione sin internet (RNF-10). *@
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

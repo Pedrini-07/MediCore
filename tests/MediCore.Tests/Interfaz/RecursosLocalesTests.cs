@@ -21,7 +21,7 @@ public partial class RecursosLocalesTests(MediCoreFactory fabrica) : IClassFixtu
     private static partial Regex PatronDeUrlsCss();
 
     /// <summary>Sube desde la carpeta de las pruebas hasta encontrar src/MediCore.Web/wwwroot.</summary>
-    private static string BuscarWwwroot()
+    internal static string BuscarWwwroot()
     {
         var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
         while (carpeta is not null)
@@ -100,6 +100,23 @@ public partial class RecursosLocalesTests(MediCoreFactory fabrica) : IClassFixtu
             var ruta = Path.GetFullPath(Path.Combine(carpetaDeLaHoja, SinConsulta(direccion)));
             Assert.True(File.Exists(ruta), $"{hoja} apunta a {direccion}, pero ese archivo no existe.");
         }
+    }
+
+    [Fact]
+    public void Chart_js_esta_en_wwwroot_con_su_licencia_y_sin_apuntar_a_un_mapa_que_no_existe()
+    {
+        // RNF-10: las gráficas del dashboard se dibujan con Chart.js servido desde aquí, nunca desde un CDN.
+        var carpeta = Path.Combine(BuscarWwwroot(), "lib", "chartjs");
+        var libreria = Path.Combine(carpeta, "chart.umd.min.js");
+
+        Assert.True(File.Exists(libreria), "Falta wwwroot/lib/chartjs/chart.umd.min.js.");
+        Assert.True(File.Exists(Path.Combine(carpeta, "LICENSE")), "Chart.js es MIT: su licencia debe viajar con el archivo.");
+
+        // La versión minificada termina con un comentario sourceMappingURL; el archivo .map no se incluye, así que se quitó
+        // (si no, las herramientas del navegador piden un archivo que no existe y llenan la consola de avisos).
+        var texto = File.ReadAllText(libreria);
+        Assert.StartsWith("/*!", texto);
+        Assert.DoesNotContain("sourceMappingURL", texto);
     }
 
     [Fact]

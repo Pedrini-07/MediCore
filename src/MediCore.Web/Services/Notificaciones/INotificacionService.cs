@@ -11,6 +11,7 @@ public interface INotificacionService
     /// Crea una notificación interna para un usuario.
     /// Si se indica <paramref name="claveDeduplicacion"/> y ese usuario ya tiene una notificación SIN LEER con la
     /// misma clave, no crea otra y devuelve <c>false</c> (RN-06). Devuelve <c>true</c> si la creó.
+    /// También devuelve <c>false</c> si otro proceso la creó justo al mismo tiempo (lo rechaza el índice único de la base de datos).
     /// El mensaje no debe contener datos clínicos innecesarios (RNF-03).
     /// </summary>
     Task<bool> CrearAsync(

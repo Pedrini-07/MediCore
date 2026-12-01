@@ -10,6 +10,7 @@
     var esMedico = User.IsInRole(Roles.Medico);
     var veHospitalizacion = User.EstaEnAlgunRol(GruposDeRoles.GestionHospitalizacion);
     var veInventario = User.EstaEnAlgunRol(GruposDeRoles.ConsultaInventario);
+    var veDashboard = User.EstaEnAlgunRol(GruposDeRoles.ConsultaDashboard);
 }
 
 <div class="encabezado-pagina">
@@ -20,6 +21,19 @@
 </div>
 
 <div class="row g-3 mb-4">
+    @if (veDashboard)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Dashboard" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
+                <span>
+                    <span class="acceso-titulo">Dashboard</span>
+                    <span class="acceso-detalle">Citas, ocupación de camas y existencias críticas.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    }
     @if (veAgenda)
     {
         <div class="col-12 col-md-6 col-xl-4">
@@ -103,6 +117,16 @@
                 <span>
                     <span class="acceso-titulo">Farmacia</span>
                     <span class="acceso-detalle">Medicamentos, lotes y existencias.</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="acceso" asp-controller="Alertas" asp-action="Index">
+                <span class="acceso-icono" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
+                <span>
+                    <span class="acceso-titulo">Alertas de inventario</span>
+                    <span class="acceso-detalle">Stock bajo y lotes por caducar.</span>
                 </span>
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </a>
