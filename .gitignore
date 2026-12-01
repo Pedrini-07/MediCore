@@ -15,9 +15,10 @@ coverage/
 appsettings.*.local.json
 secrets.json
 
-## Archivos de base de datos local
+## Archivos de base de datos local y respaldos (contienen datos y contraseñas cifradas, aunque sean ficticios)
 *.mdf
 *.ldf
+*.bak
 
 ## Sistema operativo
 Thumbs.db

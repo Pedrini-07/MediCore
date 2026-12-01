@@ -2,6 +2,7 @@ using MediCore.Web.Authorization;
 using MediCore.Web.Data;
 using MediCore.Web.Data.Seed;
 using MediCore.Web.Domain.Entities;
+using MediCore.Web.Seguridad;
 using MediCore.Web.Services.Alertas;
 using MediCore.Web.Services.Auditoria;
 using MediCore.Web.Services.Catalogos;
@@ -153,6 +154,9 @@ if (app.Configuration.GetValue<bool>($"{DatosDeDemostracion.Seccion}:Cargar"))
             "Se pidió cargar datos de demostración, pero solo se permite en el entorno de Desarrollo: se ignora.");
     }
 }
+
+// Cabeceras de seguridad HTTP en toda respuesta (T-47). Va primero para que también cubra las páginas de error.
+app.UseCabecerasDeSeguridad();
 
 if (!app.Environment.IsDevelopment())
 {

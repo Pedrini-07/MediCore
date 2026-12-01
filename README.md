@@ -94,6 +94,15 @@ La pantalla **Dashboard** (Dirección y Administrador, solo lectura) muestra las
 con stock en el mínimo o por debajo). El periodo solo cambia las citas: camas y existencias son las de hoy. Las gráficas usan Chart.js, que viaja dentro del
 proyecto (`wwwroot/lib/chartjs`), y las cifras salen de consultas reales a la base de datos. No necesita configuración. Detalles y motivos en `docs/decisiones.md` (T-45).
 
+## Respaldo y restauración de la base de demostración
+
+Para no depender de que todo salga bien el día de la exposición, hay dos scripts en `scripts/` que se abren en SSMS:
+`respaldar-bd.sql` guarda la base en un archivo `MediCore_demo.bak` y comprueba que no esté dañado; `restaurar-bd.sql` la vuelve a crear
+desde ese archivo (también en otra computadora). La restauración **no hace nada si la base ya existe** hasta que cambies `@Confirmo` a `1`, y
+conviene **ensayarla primero con otro nombre** (`@Base = N'MediCore_ensayo'`). Cierra la aplicación antes de restaurar. El archivo `.bak` no se
+sube a Git: contiene usuarios y contraseñas cifradas. Paso a paso, lista de verificación y recorrido de la demo en
+[`docs/guia-de-demostracion.md`](docs/guia-de-demostracion.md); motivos en `docs/decisiones.md` (T-46).
+
 ## Pruebas
 
 ```
@@ -110,12 +119,14 @@ Si tu SQL Server no es `localhost`, define la variable de entorno `MEDICORE_TEST
 ```
 MediCore.slnx
 global.json            versión fija del SDK
-docs/                  decisiones, modelo de datos y convenciones
+docs/                  decisiones, modelo de datos, convenciones, guía de demostración y revisión contra el documento
+scripts/               respaldo y restauración de la base de datos (T-SQL, para SSMS)
 src/MediCore.Web/
   Authorization/       roles y políticas
   Controllers/         reciben la petición y devuelven una vista (sin reglas de negocio)
   Data/                DbContext, configuración de tablas, migraciones y datos iniciales
   Domain/Entities/     las clases que representan las tablas
+  Seguridad/           cabeceras de seguridad HTTP (T-47)
   Services/            reglas de negocio, una carpeta por módulo
   ViewModels/          datos que necesita cada pantalla
   Views/               pantallas (Razor)
@@ -128,6 +139,8 @@ tests/MediCore.Tests/  pruebas xUnit
 - [Decisiones técnicas y funcionales](docs/decisiones.md)
 - [Modelo de datos](docs/modelo-datos.md)
 - [Convenciones de código y de trabajo](docs/convenciones.md)
+- [Guía de demostración y respaldo](docs/guia-de-demostracion.md)
+- [Cumplimiento: requisitos del documento de análisis contra lo construido](docs/cumplimiento.md)
 
 ## Estado
 
@@ -146,5 +159,5 @@ tests/MediCore.Tests/  pruebas xUnit
 | 5. Farmacia y alertas | Terminada |
 | &nbsp;&nbsp;5A. Medicamentos (RF-22), lotes (RF-23), movimientos (RF-24), existencias (RF-25), salidas sin exceder lo disponible (RF-26) y lote sugerido sin vencidos (RF-28) | Terminada |
 | &nbsp;&nbsp;5B. Alertas de stock mínimo y caducidad (RF-27), avisos sin duplicados (RF-29) y pantalla de alertas (CU-10) | Terminada |
-| 6. Dashboard: citas por estado (RF-31), ocupación de camas y existencias críticas con gráficas (RF-32, CU-11) | En verificación |
-| 7. Cierre y demo (el cargador de datos de demostración ya está; faltan el respaldo y el repaso final) | En curso |
+| 6. Dashboard: citas por estado (RF-31), ocupación de camas y existencias críticas con gráficas (RF-32, CU-11) | Terminada |
+| 7. Cierre y demo: datos de demostración (T-43), respaldo y restauración (T-46), guía de demostración, repaso contra el documento y cabeceras de seguridad (T-47) | En verificación |
