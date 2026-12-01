@@ -7,6 +7,7 @@
 *.slnx    text
 *.json    text
 *.md      text diff=markdown
+*.sql     text
 *.css     text
 *.js      text
 
