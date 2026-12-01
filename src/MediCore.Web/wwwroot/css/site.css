@@ -926,3 +926,51 @@ a { text-underline-offset: 0.2em; }
   .tabla-ingreso .celda-acciones { width: auto; margin-top: 0.4rem; text-align: left !important; }
   .tabla-ingreso .celda-acciones .btn { width: 100%; }
 }
+
+/* ---------- Farmacia (medicamentos, lotes y movimientos) ---------- */
+/* Cifras alineadas: así las columnas de unidades se leen de arriba abajo. */
+.cifra { font-variant-numeric: tabular-nums; }
+.datos-cita dd.cifra { font-size: 1.15rem; }
+
+/* El signo (+ o -) siempre acompaña al color: el color solo refuerza. */
+.movimiento-suma { color: #0b6b3a; font-weight: 700; }
+.movimiento-resta { color: #a02025; font-weight: 700; }
+
+/* En el celular cada renglón de estas tablas se dibuja como una tarjeta: el nombre arriba y, debajo, cada dato con su etiqueta
+   (que viene de data-etiqueta). Así los botones de acción nunca quedan fuera de la pantalla. En pantallas más grandes no cambia nada. */
+@media (max-width: 575.98px) {
+  .tabla-tarjetas thead { display: none; }
+  .tabla-tarjetas,
+  .tabla-tarjetas tbody { display: block; }
+  .tabla-tarjetas tr {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.85rem 0.25rem;
+    border-bottom: 1px solid var(--mc-linea);
+  }
+  .tabla-tarjetas tbody tr:last-child { border-bottom: 0; }
+  .tabla-tarjetas td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-align: right;
+  }
+  .tabla-tarjetas td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    flex-shrink: 0;
+    color: var(--mc-tinta-suave);
+    font-size: 0.875rem;
+    text-align: left;
+  }
+  .tabla-tarjetas td.tarjeta-titulo { display: block; text-align: left; font-weight: 700; }
+  .tabla-tarjetas .celda-acciones { display: block; width: auto; margin-top: 0.4rem; text-align: left !important; }
+  .tabla-tarjetas .celda-acciones:empty { display: none; }
+  .tabla-tarjetas .celda-acciones .acciones-fila { flex-wrap: wrap; justify-content: flex-start; }
+  .tabla-tarjetas .celda-acciones .acciones-fila:empty { display: none; }
+  .tabla-tarjetas .celda-acciones .btn { flex: 1 1 auto; }
+}

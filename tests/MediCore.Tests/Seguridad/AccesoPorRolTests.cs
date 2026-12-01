@@ -21,6 +21,7 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         "/Consultas",
         "/Hospitalizacion",
         "/Habitaciones", "/Habitaciones/Crear",
+        "/Medicamentos", "/Medicamentos/Crear",
         "/Notificaciones",
     ];
 
@@ -35,6 +36,8 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
             "/Citas",
             "/Hospitalizacion",
             "/Habitaciones", "/Habitaciones/Crear",
+            // En farmacia el Administrador solo consulta: puede ver los medicamentos, pero no crearlos (sección 3 de decisiones.md).
+            "/Medicamentos",
             "/Notificaciones",
         ],
         // Recepción es la única que registra pacientes y programa citas; consulta médicos y especialidades.
@@ -44,7 +47,8 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         [Roles.Medico] = ["/Especialidades", "/Medicos", "/Pacientes", "/Citas", "/Consultas", "/Notificaciones"],
         // La Enfermería consulta pacientes y es quien trabaja el tablero de camas (RF-18 a RF-21); las habitaciones y camas las administra solo el Administrador.
         [Roles.Enfermeria] = ["/Pacientes", "/Hospitalizacion", "/Notificaciones"],
-        [Roles.Farmacia] = ["/Notificaciones"],
+        // Farmacia gestiona medicamentos, lotes y movimientos (RF-22 a RF-26).
+        [Roles.Farmacia] = ["/Medicamentos", "/Medicamentos/Crear", "/Notificaciones"],
         [Roles.Direccion] = ["/Notificaciones"],
     };
 
@@ -180,6 +184,59 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
 
             Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)envio.StatusCode}.");
         }
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_Farmacia_puede_modificar_medicamentos_lotes_y_movimientos(string rol)
+    {
+        // RF-22 a RF-24: Farmacia es la única que da de alta medicamentos y lotes y registra entradas, salidas y ajustes; el Administrador solo
+        // consulta. La autorización se revisa antes de buscar nada, así que sirven ids que no existen y no se puede averiguar si existen.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        foreach (var ruta in new[] { "/Medicamentos/Crear", "/Medicamentos/Editar/1", "/Lotes/Crear?medicamentoId=1", "/Lotes/Movimiento/1" })
+        {
+            var pantalla = await cliente.GetAsync(ruta);
+
+            Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
+        }
+
+        var rutasDeEscritura = new[]
+        {
+            "/Medicamentos/Crear",
+            "/Medicamentos/Editar",
+            "/Medicamentos/CambiarEstado/1",
+            "/Lotes/Crear",
+            "/Lotes/Movimiento",
+        };
+
+        foreach (var ruta in rutasDeEscritura)
+        {
+            var envio = await cliente.PostAsync(ruta, new FormUrlEncodedContent([]));
+
+            Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)envio.StatusCode}.");
+        }
+    }
+
+    [Theory]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_Administrador_y_Farmacia_consultan_el_detalle_de_un_medicamento(string rol)
+    {
+        // El detalle muestra existencias y movimientos: solo Farmacia y el Administrador (CU-10). Dirección verá únicamente indicadores en su tablero.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        var respuesta = await cliente.GetAsync("/Medicamentos/Detalle/1");
+
+        Assert.True(EsAccesoDenegado(respuesta), $"{rol} no debería abrir el detalle de un medicamento, pero recibió {(int)respuesta.StatusCode}.");
     }
 
     [Theory]

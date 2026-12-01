@@ -375,6 +375,74 @@ namespace MediCore.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Lote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CantidadInicial")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("FechaCaducidad")
+                        .HasColumnType("date");
+
+                    b.Property<int>("MedicamentoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NumeroLote")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicamentoId", "NumeroLote")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Lotes_Medicamento_Numero");
+
+                    b.ToTable("Lotes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Lotes_CantidadInicial", "[CantidadInicial] > 0 AND [CantidadInicial] <= 1000000");
+
+                            t.HasCheckConstraint("CK_Lotes_NumeroLote_NoVacio", "LEN([NumeroLote]) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Medicamento", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("StockMinimo")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Medicamentos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Medicamentos_Nombre_NoVacio", "LEN([Nombre]) > 0");
+
+                            t.HasCheckConstraint("CK_Medicamentos_StockMinimo", "[StockMinimo] >= 0 AND [StockMinimo] <= 1000000");
+                        });
+                });
+
             modelBuilder.Entity("MediCore.Web.Domain.Entities.Medico", b =>
                 {
                     b.Property<int>("Id")
@@ -411,6 +479,56 @@ namespace MediCore.Web.Data.Migrations
                     b.HasIndex("EspecialidadId");
 
                     b.ToTable("MedicoEspecialidades", (string)null);
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.MovimientoInventario", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("LoteId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Observacion")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("LoteId", "Fecha");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("LoteId", "Fecha"), new[] { "Cantidad" });
+
+                    b.ToTable("MovimientosInventario", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Movimientos_Ajuste_Con_Motivo", "[Tipo] <> 'Ajuste' OR ([Observacion] IS NOT NULL AND LEN([Observacion]) > 0)");
+
+                            t.HasCheckConstraint("CK_Movimientos_Cantidad_Maxima", "[Cantidad] >= -1000000 AND [Cantidad] <= 1000000");
+
+                            t.HasCheckConstraint("CK_Movimientos_Cantidad_Signo", "([Tipo] = 'Entrada' AND [Cantidad] > 0) OR ([Tipo] = 'Salida' AND [Cantidad] < 0) OR ([Tipo] = 'Ajuste' AND [Cantidad] <> 0)");
+
+                            t.HasCheckConstraint("CK_Movimientos_Tipo", "[Tipo] IN ('Entrada', 'Salida', 'Ajuste')");
+                        });
                 });
 
             modelBuilder.Entity("MediCore.Web.Domain.Entities.Notificacion", b =>
@@ -778,6 +896,17 @@ namespace MediCore.Web.Data.Migrations
                     b.Navigation("Paciente");
                 });
 
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Lote", b =>
+                {
+                    b.HasOne("MediCore.Web.Domain.Entities.Medicamento", "Medicamento")
+                        .WithMany("Lotes")
+                        .HasForeignKey("MedicamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Medicamento");
+                });
+
             modelBuilder.Entity("MediCore.Web.Domain.Entities.Medico", b =>
                 {
                     b.HasOne("MediCore.Web.Domain.Entities.ApplicationUser", "Usuario")
@@ -806,6 +935,25 @@ namespace MediCore.Web.Data.Migrations
                     b.Navigation("Especialidad");
 
                     b.Navigation("Medico");
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.MovimientoInventario", b =>
+                {
+                    b.HasOne("MediCore.Web.Domain.Entities.Lote", "Lote")
+                        .WithMany("Movimientos")
+                        .HasForeignKey("LoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MediCore.Web.Domain.Entities.ApplicationUser", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lote");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("MediCore.Web.Domain.Entities.Notificacion", b =>
@@ -898,6 +1046,16 @@ namespace MediCore.Web.Data.Migrations
             modelBuilder.Entity("MediCore.Web.Domain.Entities.Habitacion", b =>
                 {
                     b.Navigation("Camas");
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Lote", b =>
+                {
+                    b.Navigation("Movimientos");
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Medicamento", b =>
+                {
+                    b.Navigation("Lotes");
                 });
 
             modelBuilder.Entity("MediCore.Web.Domain.Entities.Medico", b =>

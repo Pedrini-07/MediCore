@@ -12,9 +12,12 @@
     var veAgenda = User.EstaEnAlgunRol(GruposDeRoles.ConsultaAgenda);
     var esMedico = User.IsInRole(Roles.Medico);
     var veHospitalizacion = User.EstaEnAlgunRol(GruposDeRoles.GestionHospitalizacion);
+    var veInventario = User.EstaEnAlgunRol(GruposDeRoles.ConsultaInventario);
 
     // Para resaltar la sección en la que está la persona.
     var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
+    // Farmacia abarca dos controladores (medicamentos y lotes): ambos resaltan el mismo enlace del menú.
+    var seccionFarmacia = string.Equals(controlador, "Lotes", StringComparison.OrdinalIgnoreCase) ? "Lotes" : "Medicamentos";
     string Clase(string seccion) =>
         string.Equals(controlador, seccion, StringComparison.OrdinalIgnoreCase) ? " activo" : string.Empty;
     string Actual(string seccion) =>
@@ -121,6 +124,14 @@
                                     <li>
                                         <a class="menu-enlace@(Clase("Hospitalizacion"))" asp-controller="Hospitalizacion" asp-action="Index" aria-current="@Actual("Hospitalizacion")">
                                             <i class="bi bi-hospital" aria-hidden="true"></i> Hospitalización
+                                        </a>
+                                    </li>
+                                }
+                                @if (veInventario)
+                                {
+                                    <li>
+                                        <a class="menu-enlace@(Clase(seccionFarmacia))" asp-controller="Medicamentos" asp-action="Index" aria-current="@Actual(seccionFarmacia)">
+                                            <i class="bi bi-capsule" aria-hidden="true"></i> Farmacia
                                         </a>
                                     </li>
                                 }

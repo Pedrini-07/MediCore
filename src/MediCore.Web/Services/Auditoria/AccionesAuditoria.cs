@@ -43,6 +43,15 @@ public static class AccionesAuditoria
     public const string IngresoRegistrado = "INGRESO_REGISTRADO";
     public const string EgresoRegistrado = "EGRESO_REGISTRADO";
 
+    // Inventario de farmacia (RF-22, RF-23, RF-24): se auditan las bajas y reactivaciones de medicamentos, el alta de lotes y cada movimiento.
+    // El detalle lleva medicamento, lote y unidades (con signo); nunca pacientes (RNF-03).
+    public const string MedicamentoActivado = "MEDICAMENTO_ACTIVADO";
+    public const string MedicamentoDesactivado = "MEDICAMENTO_DESACTIVADO";
+    public const string LoteRegistrado = "LOTE_REGISTRADO";
+    public const string EntradaDeInventario = "INVENTARIO_ENTRADA";
+    public const string SalidaDeInventario = "INVENTARIO_SALIDA";
+    public const string AjusteDeInventario = "INVENTARIO_AJUSTE";
+
     // Catálogo de especialidades (RF-06): se auditan las bajas y reactivaciones
     public const string EspecialidadActivada = "ESPECIALIDAD_ACTIVADA";
     public const string EspecialidadDesactivada = "ESPECIALIDAD_DESACTIVADA";

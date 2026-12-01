@@ -1,0 +1,63 @@
+@model MovimientoFormViewModel
+@using MediCore.Web.Data.Configurations
+@{
+    ViewData["Title"] = "Registrar movimiento";
+    var lote = Model.Lote!;
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-controller="Medicamentos" asp-action="Detalle" asp-route-id="@lote.MedicamentoId"><i class="bi bi-arrow-left" aria-hidden="true"></i> @lote.MedicamentoNombre</a>
+        <h1 class="h3">Registrar movimiento</h1>
+        <p class="subtitulo">Entrada, salida o ajuste sobre un lote. Los movimientos no se editan ni se borran: una equivocación se corrige con otro movimiento.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-8 col-xxl-6">
+        <partial name="_ResumenDeLote" model="lote" />
+
+        @if (lote.Estado == EstadoDeLote.Vencido)
+        {
+            <div class="alert alert-warning d-flex align-items-start gap-2" role="note">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <div>Este lote está vencido: ya no admite entradas ni salidas. Solo puedes registrar un ajuste para retirarlo del inventario.</div>
+            </div>
+        }
+
+        <partial name="_ErroresDelFormulario" />
+
+        <div class="panel">
+            <form asp-action="Movimiento" method="post" novalidate>
+                <input type="hidden" asp-for="LoteId" />
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-6">
+                        <label asp-for="Operacion" class="form-label"></label>
+                        <select asp-for="Operacion" asp-items="Model.OpcionesDeOperacion()" class="form-select">
+                            <option value="">Elige una operación</option>
+                        </select>
+                        <span asp-validation-for="Operacion" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="Unidades" class="form-label"></label>
+                        <input asp-for="Unidades" type="number" inputmode="numeric" min="1" max="@MedicamentoConfiguration.UnidadesMaximas" step="1" class="form-control" aria-describedby="ayuda-unidades" />
+                        <div id="ayuda-unidades" class="form-text">Siempre un número positivo: la operación decide si suma o resta.</div>
+                        <span asp-validation-for="Unidades" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Observacion" class="form-label"></label>
+                        <textarea asp-for="Observacion" class="form-control" rows="2" maxlength="@MovimientoInventarioConfiguration.LongitudMaximaObservacion" aria-describedby="ayuda-observacion"></textarea>
+                        <div id="ayuda-observacion" class="form-text">Obligatoria en los ajustes (por ejemplo: «Descarte por caducidad» o «Conteo físico»). No escribas datos de pacientes.</div>
+                        <span asp-validation-for="Observacion" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Registrar movimiento</button>
+                    <a class="btn btn-outline-secondary" asp-controller="Medicamentos" asp-action="Detalle" asp-route-id="@lote.MedicamentoId">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

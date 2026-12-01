@@ -1,0 +1,60 @@
+@model LoteFormViewModel
+@using MediCore.Web.Data.Configurations
+@inject TimeProvider Reloj
+@{
+    ViewData["Title"] = "Nuevo lote";
+
+    // min es solo una ayuda del navegador; InventarioService vuelve a revisar en el servidor que el lote no esté vencido.
+    var hoy = Reloj.GetLocalNow().ToString("yyyy-MM-dd");
+    var valorFecha = Model.FechaCaducidad?.ToString("yyyy-MM-dd");
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-controller="Medicamentos" asp-action="Detalle" asp-route-id="@Model.MedicamentoId"><i class="bi bi-arrow-left" aria-hidden="true"></i> @Model.MedicamentoNombre</a>
+        <h1 class="h3">Nuevo lote</h1>
+        <p class="subtitulo">Se registra junto con su entrada inicial. Un lote no se edita después: si hay un error, se retira con un ajuste y se registra el correcto.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-8 col-xxl-6">
+        <partial name="_ErroresDelFormulario" />
+
+        <div class="panel">
+            <form asp-action="Crear" method="post" novalidate>
+                <input type="hidden" asp-for="MedicamentoId" />
+
+                <div class="mb-3">
+                    <div class="form-label">Medicamento</div>
+                    <div class="fw-bold">@Model.MedicamentoNombre</div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-6">
+                        <label asp-for="NumeroLote" class="form-label"></label>
+                        <input asp-for="NumeroLote" class="form-control" maxlength="@LoteConfiguration.LongitudMaximaNumero" autocomplete="off" autofocus aria-describedby="ayuda-lote" />
+                        <div id="ayuda-lote" class="form-text">El que viene impreso en el empaque. No puede repetirse en este medicamento.</div>
+                        <span asp-validation-for="NumeroLote" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="FechaCaducidad" class="form-label"></label>
+                        <input type="date" id="FechaCaducidad" name="FechaCaducidad" value="@valorFecha" class="form-control" min="@hoy" aria-describedby="ayuda-caducidad" />
+                        <div id="ayuda-caducidad" class="form-text">El lote se puede usar hasta el final de ese día.</div>
+                        <span asp-validation-for="FechaCaducidad" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="Unidades" class="form-label"></label>
+                        <input asp-for="Unidades" type="number" inputmode="numeric" min="1" max="@MedicamentoConfiguration.UnidadesMaximas" step="1" class="form-control" />
+                        <span asp-validation-for="Unidades" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Registrar lote</button>
+                    <a class="btn btn-outline-secondary" asp-controller="Medicamentos" asp-action="Detalle" asp-route-id="@Model.MedicamentoId">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

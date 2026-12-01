@@ -8,6 +8,7 @@ using MediCore.Web.Services.Citas;
 using MediCore.Web.Services.Consultas;
 using MediCore.Web.Services.Habitaciones;
 using MediCore.Web.Services.Hospitalizaciones;
+using MediCore.Web.Services.Inventario;
 using MediCore.Web.Services.Medicos;
 using MediCore.Web.Services.Notificaciones;
 using MediCore.Web.Services.Pacientes;
@@ -99,6 +100,9 @@ builder.Services.AddScoped<ICitaService, CitaService>();
 builder.Services.AddScoped<IConsultaService, ConsultaService>();
 builder.Services.AddScoped<IHabitacionService, HabitacionService>();
 builder.Services.AddScoped<IHospitalizacionService, HospitalizacionService>();
+builder.Services.Configure<InventarioOpciones>(builder.Configuration.GetSection(InventarioOpciones.Seccion));
+builder.Services.AddScoped<IMedicamentoService, MedicamentoService>();
+builder.Services.AddScoped<IInventarioService, InventarioService>();
 
 var app = builder.Build();
 
@@ -108,6 +112,30 @@ if (!app.Environment.IsEnvironment("Testing"))
 {
     await using var alcance = app.Services.CreateAsyncScope();
     await DbInitializer.InicializarAsync(alcance.ServiceProvider);
+}
+
+// Datos de demostración (opcional): usuarios de cada rol, pacientes, citas, hospitalizaciones y farmacia, todo ficticio.
+// Solo se cargan si se pide a propósito (Demostracion:Cargar = true) y únicamente en el entorno de Desarrollo; se pueden pedir
+// muchas veces porque no duplican nada. Ver el README ("Datos de demostración").
+if (app.Configuration.GetValue<bool>($"{DatosDeDemostracion.Seccion}:Cargar"))
+{
+    if (app.Environment.IsDevelopment())
+    {
+        var contrasenaDemostracion = app.Configuration[$"{DatosDeDemostracion.Seccion}:Password"];
+
+        await using var alcanceDemostracion = app.Services.CreateAsyncScope();
+        var resumenDemostracion = await DatosDeDemostracion.CargarAsync(
+            alcanceDemostracion.ServiceProvider,
+            contrasenaDemostracion ?? string.Empty,
+            alcanceDemostracion.ServiceProvider.GetRequiredService<TimeProvider>());
+
+        app.Logger.LogInformation("{Resumen}", resumenDemostracion);
+    }
+    else
+    {
+        app.Logger.LogWarning(
+            "Se pidió cargar datos de demostración, pero solo se permite en el entorno de Desarrollo: se ignora.");
+    }
 }
 
 if (!app.Environment.IsDevelopment())
