@@ -21,7 +21,10 @@
         <h1 class="h3">Habitaciones</h1>
         <p class="subtitulo">Habitaciones y camas del hospital. El tablero de camas está en <a asp-controller="Hospitalizacion" asp-action="Index">Hospitalización</a>.</p>
     </div>
-    <a class="btn btn-primary" asp-action="Crear"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva habitación</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="TiposHabitacion" asp-action="Index"><i class="bi bi-tags" aria-hidden="true"></i> Tipos de habitación</a>
+        <a class="btn btn-primary" asp-action="Crear"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva habitación</a>
+    </div>
 </div>
 
 <form method="get" asp-action="Index" class="filtros">

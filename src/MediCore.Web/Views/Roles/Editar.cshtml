@@ -1,0 +1,35 @@
+@model RolFormViewModel
+@{
+    ViewData["Title"] = "Editar rol";
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Roles</a>
+        <h1 class="h3">Editar rol</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-8 col-xxl-6">
+        <partial name="_ErroresDelFormulario" />
+
+        <div class="panel">
+            <form asp-action="Editar" method="post" novalidate>
+                <input asp-for="Id" type="hidden" />
+
+                <div class="mb-4">
+                    <label asp-for="Nombre" class="form-label"></label>
+                    <input asp-for="Nombre" class="form-control" maxlength="@RolService.LongitudMaximaNombre" autocomplete="off" autofocus />
+                    <div class="form-text">Los usuarios que tienen este rol conservan su asignación con el nombre nuevo.</div>
+                    <span asp-validation-for="Nombre" class="text-danger small"></span>
+                </div>
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar cambios</button>
+                    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

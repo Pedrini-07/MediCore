@@ -1,6 +1,6 @@
 # Cumplimiento del documento de análisis
 
-Repaso final de la V1 contra *MediCore – Documento de análisis*: cada requisito, caso de uso, regla de negocio y objetivo, con dónde está construido y qué prueba lo cuida. Última revisión: 30 de noviembre de 2026.
+Repaso final de la V1 contra *MediCore – Documento de análisis*: cada requisito, caso de uso, regla de negocio y objetivo, con dónde está construido y qué prueba lo cuida. Última revisión: 30 de noviembre de 2026; actualizada el 5 de diciembre (T-49: tipos de habitación, roles y notificaciones).
 
 **Estados:** ✅ cumplido · 🟡 cumplido con una salvedad (se explica) · ⏳ pendiente · ➖ fuera de alcance (opcional del documento).
 
@@ -15,7 +15,7 @@ Repaso final de la V1 contra *MediCore – Documento de análisis*: cada requisi
 | Reglas de negocio (8) | **todas** | — |
 | Objetivos específicos (7) | **todos** | — |
 
-Las pruebas automáticas son **615 métodos** (`[Fact]` y `[Theory]`) en 44 archivos, contra SQL Server real, incluidas pruebas de operaciones simultáneas (RNF-05).
+Las pruebas automáticas son **685 métodos** (`[Fact]` y `[Theory]`) en 48 archivos, contra SQL Server real, incluidas pruebas de operaciones simultáneas (RNF-05).
 
 Lo que queda **no es código**, es del documento: la sección 1.1 (validación del problema), el responsable de cada riesgo y la estructura de reportes que debe dar el profesor (sección 11 del documento; pendiente 6 de `decisiones.md`).
 
@@ -24,7 +24,7 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | ID | Pri. | Estado | Dónde está | Qué lo cuida |
 |---|---|---|---|---|
 | RF-01 Iniciar y cerrar sesión | A | ✅ | `AccountController` | `LoginTests` (5): acceso, contraseña incorrecta, usuario inactivo, correo inexistente, bloqueo |
-| RF-02 Rol por usuario y restricción por rol | A | ✅ | `Roles`, `GruposDeRoles`, `[Authorize(Roles)]` por acción | `ControladoresTests` (ninguna acción sin roles), `AccesoPorRolTests`, `AutorizacionAnonimaTests`, `SesionesTests` |
+| RF-02 Rol por usuario y restricción por rol | A | ✅ | `Roles`, `GruposDeRoles`, `[Authorize(Roles)]` por acción; roles personalizados con `RolesController` y `RolService` (T-49: no dan permisos) | `ControladoresTests` (ninguna acción sin roles), `AccesoPorRolTests`, `AutorizacionAnonimaTests`, `SesionesTests`, `RolServiceTests` y `FlujosDeTiposRolesYDescarteTests` (T-49) |
 | RF-03 Crear, activar y desactivar usuarios | M | ✅ | `UsuariosController`, `UsuarioService` | `UsuarioServiceTests` (16), `FlujosDeAdministracionTests` |
 | RF-04 Pacientes: alta, consulta, edición y baja | A | ✅ | `PacientesController`, `PacienteService` | `PacienteServiceTests` (22), `FlujosDePacientesTests` (12) |
 | RF-05 Médicos con especialidad y usuario | A | ✅ | `MedicosController`, `MedicoService` | `MedicoServiceTests` (20), `FlujosDeMedicosTests` (15) |
@@ -39,7 +39,7 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | RF-14 Consulta ligada a una cita (máximo una) | A | ✅ | `ConsultaService`, índice único `UX_Consultas_CitaId` | `ConsultaServiceTests` (38); 5 intentos simultáneos dejan una sola consulta |
 | RF-15 Diagnósticos de prueba | M | ✅ | `ConsultaService` (1 a 10 por consulta) | `ConsultaServiceTests`, `FlujosDeConsultasTests` |
 | RF-16 Notas y diagnósticos solo para personal médico autorizado | A | ✅ | El servicio filtra por el médico de la sesión (T-34) | `FlujosDeConsultasTests`: otro médico no puede abrir, enviar ni ver la consulta; `AccesoPorRolTests`: los demás roles no entran |
-| RF-17 Habitaciones y camas | A | ✅ | `HabitacionesController`, `HabitacionService` | `HabitacionServiceTests` (37) |
+| RF-17 Habitaciones y camas | A | ✅ | `HabitacionesController`, `HabitacionService`; catálogo de tipos normalizado con `TiposHabitacionController` y `TipoHabitacionService` (T-49) | `HabitacionServiceTests`, `TipoHabitacionServiceTests`, `MigracionTiposDeHabitacionTests` (la migración conserva los datos) |
 | RF-18 Ingreso en una cama libre | A | ✅ | `HospitalizacionService` | `HospitalizacionServiceTests` (29), `FlujosDeHospitalizacionTests` (18) |
 | RF-19 Impedir cama con hospitalización activa | A | ✅ | Servicio + índices únicos filtrados (T-37) | 5 ingresos simultáneos a la misma cama: uno gana |
 | RF-20 Egreso, liberar cama y recalcular ocupación | A | ✅ | `HospitalizacionService` (huella) | `HospitalizacionServiceTests` |
@@ -52,7 +52,7 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | RF-27 Alertar stock mínimo y caducidad próxima | A | ✅ | `AlertaInventarioService`, pantalla `/Alertas` | `AlertaInventarioServiceTests` (24), `FlujosDeAlertasTests` |
 | RF-28 Excluir lotes vencidos del surtido | A | ✅ | `ReglasDeInventario.ElegirLoteParaSurtir` | `ReglasDeInventarioTests`, "El detalle sugiere solo el lote vigente que caduca primero" |
 | RF-29 Notificaciones sin duplicados innecesarios | M | ✅ | Clave por evento (RN-06); alertas con la fecha en la clave (T-44) | `NotificacionServiceTests`, `AlertaInventarioServiceTests`: "Revisar dos veces el mismo día no repite ningún aviso" |
-| RF-30 Ver y marcar notificaciones como leídas | M | ✅ | `NotificacionesController` (lista, solo sin leer, marcar una o todas, contador) | `NotificacionesBandejaTests` (11): cada persona ve solo las suyas |
+| RF-30 Ver y marcar notificaciones como leídas | M | ✅ | `NotificacionesController` (lista, solo sin leer, marcar una o todas, descartar, contador) | `NotificacionesBandejaTests`: cada persona ve solo las suyas y puede descartarlas (T-49) |
 | RF-31 Dashboard de citas por estado | A | ✅ | `DashboardService`, `/Dashboard` | `DashboardServiceTests`, `PeriodosDeCitasTests`, `FlujosDelDashboardTests` |
 | RF-32 Ocupación de camas y existencias críticas con gráficas | A | ✅ | Chart.js local (T-45) | `DatosDeGraficaTests`, `FlujosDelDashboardTests` |
 | **RF-33 Reportes administrativos con datos reales** | M | ⏳ | — | A la espera de la estructura del profesor (el documento le da prioridad). Ver "Pendientes" |
@@ -71,7 +71,7 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | RNF-06 Interfaz adaptable a móvil y computadora | 🟡 | Bootstrap; el menú se vuelve cajón en celular, el tablero de camas se dibuja como tarjetas y el dashboard se revisó a 390 px de ancho. **Salvedad:** las tablas de listado se desplazan de lado en pantallas angostas (deuda técnica, `decisiones.md` §7) |
 | RNF-07 Pantallas en menos de 3 segundos con los datos de demostración | 🟡 | **No está medido.** Las consultas son pequeñas e indexadas (el dashboard hace unas cinco), pero no hay medición. Está en la lista de verificación de `guia-de-demostracion.md` (F12 > Red) |
 | RNF-08 Reglas de negocio en servicios y convenciones | ✅ | Controladores delgados, `docs/convenciones.md`, `.editorconfig` |
-| RNF-09 Pruebas automatizadas con xUnit en reglas críticas | ✅ | 615 métodos de prueba contra SQL Server real (T-11) |
+| RNF-09 Pruebas automatizadas con xUnit en reglas críticas | ✅ | 685 métodos de prueba contra SQL Server real (T-11) |
 | RNF-10 Funciona sin internet y existe respaldo de la base de demostración | ✅ | Bootstrap, iconos, tipografía y Chart.js son archivos locales (`RecursosLocalesTests` lo comprueba). Respaldo y restauración: `scripts/respaldar-bd.sql`, `scripts/restaurar-bd.sql` y `guia-de-demostracion.md` (T-46). **Salvedad:** los scripts no se pudieron ejecutar contra un SQL Server al escribirlos; hay que hacer el ensayo de la guía una vez |
 | RNF-11 Trazabilidad | ✅ | Ver RF-34. Se escribe y se conserva; para **consultarla** desde la aplicación falta CU-12 |
 

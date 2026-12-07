@@ -9,8 +9,18 @@
         <span asp-validation-for="Codigo" class="text-danger small"></span>
     </div>
     <div class="col-12 col-md-6">
-        <label asp-for="Tipo" class="form-label"></label>
-        <select asp-for="Tipo" asp-items="Model.OpcionesDeTipo()" class="form-select"></select>
-        <span asp-validation-for="Tipo" class="text-danger small"></span>
+        <label asp-for="TipoHabitacionId" class="form-label"></label>
+        <div class="input-group">
+            <select asp-for="TipoHabitacionId" asp-items="Model.OpcionesDeTipo()" class="form-select" aria-describedby="ayuda-tipo">
+                <option value="0">Selecciona un tipo</option>
+            </select>
+            @* El mini acceso para agregar, editar o dar de baja tipos (T-49). Lleva a la pantalla de tipos; ahí hay un enlace para volver. *@
+            <a class="btn btn-outline-secondary" asp-controller="TiposHabitacion" asp-action="Index"
+               title="Agregar, editar o dar de baja tipos de habitación">
+                <i class="bi bi-gear" aria-hidden="true"></i> Administrar tipos
+            </a>
+        </div>
+        <div id="ayuda-tipo" class="form-text">¿Falta un tipo? Agrégalo con «Administrar tipos».</div>
+        <span asp-validation-for="TipoHabitacionId" class="text-danger small"></span>
     </div>
 </div>

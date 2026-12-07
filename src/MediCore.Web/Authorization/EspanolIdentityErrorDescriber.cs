@@ -20,6 +20,12 @@ public class EspanolIdentityErrorDescriber : IdentityErrorDescriber
     public override IdentityError InvalidUserName(string? userName) =>
         Crear(nameof(InvalidUserName), "El correo electrónico contiene caracteres que no se permiten.");
 
+    public override IdentityError InvalidRoleName(string? role) =>
+        Crear(nameof(InvalidRoleName), "El nombre del rol no es válido.");
+
+    public override IdentityError DuplicateRoleName(string role) =>
+        Crear(nameof(DuplicateRoleName), "Ya existe un rol con ese nombre.");
+
     public override IdentityError InvalidEmail(string? email) =>
         Crear(nameof(InvalidEmail), "El correo electrónico no tiene un formato válido.");
 

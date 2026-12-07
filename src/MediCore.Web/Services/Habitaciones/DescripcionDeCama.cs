@@ -1,5 +1,3 @@
-using MediCore.Web.Domain.Entities;
-
 namespace MediCore.Web.Services.Habitaciones;
 
 /// <summary>
@@ -31,21 +29,5 @@ public static class DescripcionDeCama
         EstadoDeCama.Libre => "Libre",
         EstadoDeCama.Ocupada => "Ocupada",
         _ => "Fuera de servicio",
-    };
-}
-
-/// <summary>Los tipos de habitación y cómo se escriben en pantalla.</summary>
-public static class TiposDeHabitacion
-{
-    /// <summary>Todos los tipos, en el orden en que se ofrecen en las listas desplegables.</summary>
-    public static IReadOnlyList<TipoHabitacion> Todos { get; } =
-        [TipoHabitacion.General, TipoHabitacion.Individual, TipoHabitacion.CuidadosIntensivos];
-
-    public static string Nombre(TipoHabitacion tipo) => tipo switch
-    {
-        TipoHabitacion.General => "General",
-        TipoHabitacion.Individual => "Individual",
-        TipoHabitacion.CuidadosIntensivos => "Cuidados intensivos",
-        _ => tipo.ToString(),
     };
 }

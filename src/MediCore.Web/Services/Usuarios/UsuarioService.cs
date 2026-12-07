@@ -1,4 +1,3 @@
-using MediCore.Web.Authorization;
 using MediCore.Web.Data;
 using MediCore.Web.Data.Configurations;
 using MediCore.Web.Domain.Entities;
@@ -73,7 +72,8 @@ public class UsuarioService(
         var nombre = Texto.Normalizar(datos.NombreCompleto);
         var correo = (datos.Correo ?? string.Empty).Trim();
 
-        var error = ValidarNombre(nombre) ?? ValidarCorreo(correo) ?? ValidarRol(datos.Rol);
+        var rol = await BuscarRolAsync(datos.Rol);
+        var error = ValidarNombre(nombre) ?? ValidarCorreo(correo) ?? (rol is null ? MensajeRolInvalido : null);
         if (error is null && string.IsNullOrEmpty(datos.Contrasena))
         {
             error = "Ingresa la contraseña inicial.";
@@ -103,7 +103,7 @@ public class UsuarioService(
             return Resultado.Falla(Describir(creacion));
         }
 
-        var asignacion = await userManager.AddToRoleAsync(usuario, datos.Rol);
+        var asignacion = await userManager.AddToRoleAsync(usuario, rol!);
         if (!asignacion.Succeeded)
         {
             return Resultado.Falla(Describir(asignacion));
@@ -111,7 +111,7 @@ public class UsuarioService(
 
         // La contraseña nunca se escribe en la auditoría.
         await auditoria.RegistrarAsync(
-            actorId, AccionesAuditoria.UsuarioCreado, "Usuario", usuario.Id, $"{correo} con rol {datos.Rol}");
+            actorId, AccionesAuditoria.UsuarioCreado, "Usuario", usuario.Id, $"{correo} con rol {rol}");
 
         await transaccion.CommitAsync();
         return Resultado.Ok();
@@ -126,7 +126,8 @@ public class UsuarioService(
         }
 
         var nombre = Texto.Normalizar(datos.NombreCompleto);
-        var error = ValidarNombre(nombre) ?? ValidarRol(datos.Rol);
+        var rol = await BuscarRolAsync(datos.Rol);
+        var error = ValidarNombre(nombre) ?? (rol is null ? MensajeRolInvalido : null);
         if (error is not null)
         {
             return Resultado.Falla(error);
@@ -134,7 +135,7 @@ public class UsuarioService(
 
         var rolesActuales = await userManager.GetRolesAsync(usuario);
         var rolAnterior = rolesActuales.FirstOrDefault() ?? string.Empty;
-        var rolCambia = rolesActuales.Count != 1 || rolAnterior != datos.Rol;
+        var rolCambia = rolesActuales.Count != 1 || rolAnterior != rol;
 
         // Con esta regla, y la de no desactivarse a uno mismo, siempre queda al menos un administrador activo.
         if (rolCambia && usuario.Id == actorId)
@@ -170,7 +171,7 @@ public class UsuarioService(
                 }
             }
 
-            var agregar = await userManager.AddToRoleAsync(usuario, datos.Rol);
+            var agregar = await userManager.AddToRoleAsync(usuario, rol!);
             if (!agregar.Succeeded)
             {
                 return Resultado.Falla(Describir(agregar));
@@ -181,7 +182,7 @@ public class UsuarioService(
                 AccionesAuditoria.UsuarioRolCambiado,
                 "Usuario",
                 usuario.Id,
-                $"{usuario.Email}: de {rolAnterior} a {datos.Rol}");
+                $"{usuario.Email}: de {rolAnterior} a {rol}");
         }
 
         await transaccion.CommitAsync();
@@ -264,8 +265,16 @@ public class UsuarioService(
         return correo.Length > LongitudMaximaCorreo ? "El correo electrónico es demasiado largo." : null;
     }
 
-    private static string? ValidarRol(string? rol) =>
-        rol is not null && Roles.Todos.Contains(rol) ? null : "Selecciona un rol válido.";
+    private const string MensajeRolInvalido = "Selecciona un rol válido.";
+
+    /// <summary>
+    /// El nombre tal como está guardado del rol pedido, o nulo si no existe. Desde T-49 vale cualquier rol que exista (los seis del sistema
+    /// y los personalizados), no solo los seis fijos del código.
+    /// </summary>
+    private async Task<string?> BuscarRolAsync(string? rol) =>
+        string.IsNullOrWhiteSpace(rol)
+            ? null
+            : await db.Roles.AsNoTracking().Where(r => r.Name == rol).Select(r => r.Name).FirstOrDefaultAsync();
 
     // Distinct: cuando se repite el correo Identity avisa dos veces (por correo y por nombre de usuario, que es el mismo).
     private static string Describir(IdentityResult resultado) =>

@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using MediCore.Web.Data.Configurations;
-using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Habitaciones;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace MediCore.Web.ViewModels.Habitaciones;
@@ -16,10 +16,19 @@ public class HabitacionFormViewModel
     [Display(Name = "Código")]
     public string Codigo { get; set; } = string.Empty;
 
+    /// <summary>El tipo elegido (tabla TiposHabitacion). 0 significa "todavía no eligió".</summary>
+    [Range(1, int.MaxValue, ErrorMessage = "Elige un tipo de habitación.")]
     [Display(Name = "Tipo")]
-    public TipoHabitacion Tipo { get; set; } = TipoHabitacion.General;
+    public int TipoHabitacionId { get; set; }
 
-    /// <summary>Los tipos para el &lt;select&gt;: el valor es el nombre guardado ("CuidadosIntensivos"), el texto es el que se lee ("Cuidados intensivos").</summary>
+    /// <summary>
+    /// Los tipos que se ofrecen en la lista desplegable. NO se reciben del navegador: el controlador los vuelve a leer de la base de datos
+    /// cada vez que dibuja el formulario.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<TipoHabitacionResumen> Tipos { get; set; } = [];
+
+    /// <summary>Los tipos para el &lt;select&gt;: el valor es el Id del tipo y el texto es su nombre ("Cuidados intensivos").</summary>
     public IEnumerable<SelectListItem> OpcionesDeTipo() =>
-        TiposDeHabitacion.Todos.Select(tipo => new SelectListItem(TiposDeHabitacion.Nombre(tipo), tipo.ToString()));
+        Tipos.Select(tipo => new SelectListItem(tipo.Activo ? tipo.Nombre : $"{tipo.Nombre} (de baja)", tipo.Id.ToString()));
 }

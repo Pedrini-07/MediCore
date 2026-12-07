@@ -17,6 +17,7 @@ erDiagram
     Medicos ||--o{ Citas : "atiende"
     Citas ||--o| Consultas : "genera"
     Consultas ||--o{ Diagnosticos : "registra"
+    TiposHabitacion ||--o{ Habitaciones : "clasifica"
     Habitaciones ||--o{ Camas : "contiene"
     Camas ||--o{ Hospitalizaciones : "aloja"
     Pacientes ||--o{ Hospitalizaciones : "ingresa"
@@ -28,14 +29,59 @@ erDiagram
     AspNetUsers ||--o{ MovimientosInventario : "realiza"
 ```
 
+## Cómo se relacionan los diagnósticos
+
+`Diagnosticos` no tiene datos de la persona ni del médico: cuelga de **una consulta**, y desde ella se llega al resto. Cada flecha es una llave foránea (FK).
+
+```mermaid
+erDiagram
+    Pacientes ||--o{ Citas : "tiene (PacienteId)"
+    Medicos ||--o{ Citas : "atiende (MedicoId)"
+    AspNetUsers ||--o| Medicos : "es (UsuarioId, único)"
+    AspNetUsers ||--o{ Citas : "programa (CreadaPorId)"
+    Citas ||--o| Consultas : "genera (CitaId, único)"
+    Consultas ||--|{ Diagnosticos : "registra (ConsultaId)"
+    Medicos ||--|{ MedicoEspecialidades : "tiene"
+    Especialidades ||--o{ MedicoEspecialidades : "se asigna en"
+
+    Diagnosticos {
+        int Id PK
+        int ConsultaId FK
+        string Descripcion "máx. 200, no vacía"
+    }
+    Consultas {
+        int Id PK
+        int CitaId FK "único: una consulta por cita (RN-02)"
+        string Notas "máx. 2000, no vacías"
+        datetime FechaRegistro
+    }
+    Citas {
+        int Id PK
+        int PacienteId FK
+        int MedicoId FK
+        datetime Inicio
+        datetime Fin
+        string Estado "Programada, Cancelada o Atendida"
+        string CreadaPorId FK
+    }
+```
+
+Cómo leerlo:
+
+- **Una consulta tiene de 1 a 10 diagnósticos** (regla del servicio) y cada diagnóstico pertenece a una sola consulta. Por eso `Diagnosticos` lleva la llave `ConsultaId`. Si alguna vez se borrara una consulta, sus diagnósticos se borrarían con ella (cascada), porque no tienen sentido solos.
+- **Una cita genera como máximo una consulta (1 a 1).** La llave `CitaId` está en `Consultas` y es única, así la base de datos misma impide una segunda consulta para la misma cita.
+- **El paciente y el médico están en la cita, no en el diagnóstico.** Para saber de quién es un diagnóstico se sigue el camino `Diagnosticos → Consultas → Citas → Pacientes` (y `→ Medicos → AspNetUsers` para el nombre del médico). Así los datos de la persona viven en un solo lugar.
+- **Solo el médico de la cita** registra y ve sus diagnósticos (RN-07); se filtra por `Citas.MedicoId` dentro de la consulta SQL.
+- **Son parte del expediente:** no se editan ni se borran desde la aplicación, y la auditoría no copia su contenido (RNF-03).
+
 ## Tablas
 
 | Tabla | Estado | Campos principales | Claves y restricciones |
 |---|---|---|---|
 | **AspNetUsers** (Identity) | ✅ | Email, PasswordHash, `NombreCompleto`, `Activo` | PK Id. Correo único. Un rol por usuario (AspNetUserRoles) |
-| **AspNetRoles** (Identity) | ✅ | Name | Seis roles sembrados al arrancar |
+| **AspNetRoles** (Identity) | ✅ | Name | Seis roles del sistema sembrados al arrancar, más los roles **personalizados** que agrega el Administrador (máximo 20; T-49). Los seis del sistema no se renombran ni se eliminan: sus permisos están en el código por nombre (RN-07) |
 | **Auditoria** | ✅ | Id, UsuarioId?, Accion, Entidad, EntidadId?, Fecha, Detalle? | PK Id (bigint). FK UsuarioId → AspNetUsers (Restrict). Índices: Fecha; (Entidad, EntidadId) |
-| **Notificaciones** | ✅ | Id, UsuarioDestinoId, Tipo, Mensaje, Fecha, Leida, ClaveDeduplicacion?, EntidadTipo?, EntidadId? | PK Id (bigint). FK UsuarioDestinoId → AspNetUsers. **Índice único filtrado** (UsuarioDestinoId, ClaveDeduplicacion) donde `Leida = 0` y clave no nula (RN-06). Desde la 2B se llena con avisos de citas (`CITA_PROGRAMADA`, `CITA_CANCELADA`, `CITA_REPROGRAMADA`; EntidadTipo `Cita`, EntidadId = id de la cita) y la bandeja las lista y marca como leídas. Desde la 5B, con alertas de inventario: `STOCK_MINIMO` (EntidadTipo `Medicamento`, clave `STOCK_MINIMO:{medicamento}:{Bajo o SinExistencias}:{aaaammdd}`) y `CADUCIDAD_PROXIMA` (EntidadTipo `Lote`, clave `CADUCIDAD_PROXIMA:{lote}:{aaaammdd}`); la fecha en la clave limita a un aviso por situación y por día (T-44). Sin cambios de esquema |
+| **Notificaciones** | ✅ | Id, UsuarioDestinoId, Tipo, Mensaje, Fecha, Leida, **Descartada**, ClaveDeduplicacion?, EntidadTipo?, EntidadId? | PK Id (bigint). FK UsuarioDestinoId → AspNetUsers. **Índice único filtrado** (UsuarioDestinoId, ClaveDeduplicacion) donde `Leida = 0` y clave no nula (RN-06). **Baja lógica con `Descartada`** (T-49): la persona descarta un aviso de su bandeja y la fila se conserva (no toca `Leida`, para que la deduplicación siga funcionando). Desde la 2B se llena con avisos de citas (`CITA_PROGRAMADA`, `CITA_CANCELADA`, `CITA_REPROGRAMADA`; EntidadTipo `Cita`, EntidadId = id de la cita) y la bandeja las lista y marca como leídas. Desde la 5B, con alertas de inventario: `STOCK_MINIMO` (EntidadTipo `Medicamento`, clave `STOCK_MINIMO:{medicamento}:{Bajo o SinExistencias}:{aaaammdd}`) y `CADUCIDAD_PROXIMA` (EntidadTipo `Lote`, clave `CADUCIDAD_PROXIMA:{lote}:{aaaammdd}`); la fecha en la clave limita a un aviso por situación y por día (T-44). Sin cambios de esquema |
 | **Especialidades** | ✅ | Id, Nombre (máx. 100), Activa | PK Id. Índice único en Nombre (RF-06). Baja lógica con `Activa` |
 | **Medicos** | ✅ | Id, UsuarioId, Activo | **Índice único** en UsuarioId (1 usuario = 1 médico). FK a AspNetUsers (Restrict). Nombre y correo se leen del usuario. Baja lógica |
 | **MedicoEspecialidades** | ✅ | MedicoId, EspecialidadId | **Clave primaria compuesta** (MedicoId, EspecialidadId): no se repite una especialidad en un médico. FK a Medicos (Cascade) y a Especialidades (Restrict). Índice en EspecialidadId. Un médico activo tiene al menos una (lo exige el servicio) |
@@ -44,7 +90,8 @@ erDiagram
 | **Citas** | ✅ | Id, PacienteId, MedicoId, Inicio, Fin (`datetime2(0)`), Estado (texto: Programada, Cancelada, Atendida), FechaCreacion, CreadaPorId, RowVersion | FKs a Pacientes, Medicos y AspNetUsers (todas Restrict: nada se borra). CHECK Fin > Inicio y CHECK de Estado (solo los tres valores). **Índice único filtrado** `UX_Citas_MedicoId_Inicio_Programada` en (MedicoId, Inicio) donde Estado = 'Programada' (RN-01): una cancelada libera su horario. Índice no único (PacienteId, Inicio). `RowVersion` detecta ediciones simultáneas: al cancelar o reprogramar solo se guarda si la cita sigue como la vio la persona (T-31, 2B) |
 | **Consultas** | ✅ | Id, CitaId, Notas (máx. 2000), FechaRegistro (`datetime2(0)`) | FK CitaId → Citas (Restrict: nada se borra). **Índice único** `UX_Consultas_CitaId` en CitaId (RN-02, T-33). CHECK Notas no vacías. Se crea en la Etapa 3 y **no se edita ni se borra** en la V1. Al registrarla, la cita pasa a `Atendida` |
 | **Diagnosticos** | ✅ | Id, ConsultaId, Descripcion (máx. 200) | FK ConsultaId → Consultas (Cascade: no existen sin su consulta; hoy nada borra consultas). CHECK Descripción no vacía. Índice por la FK (EF). **Sin índice único**: los repetidos dentro de una consulta los rechaza el servicio |
-| **Habitaciones** | ✅ | Id, Codigo (máx. 20), Tipo (texto: General, Individual, CuidadosIntensivos), Activa | PK Id. **Índice único** `IX_Habitaciones_Codigo` (sin distinguir mayúsculas). CHECK Codigo no vacío y CHECK de Tipo (solo los tres valores). Baja lógica con `Activa` (T-36). Etapa 4 |
+| **TiposHabitacion** | ✅ | Id, Nombre (máx. 50), Activo | PK Id. **Índice único** `IX_TiposHabitacion_Nombre` (sin distinguir mayúsculas). CHECK Nombre no vacío. Baja lógica con `Activo`: no se da de baja un tipo que usan habitaciones activas. Los tres tipos de siempre (General, Individual, Cuidados intensivos) los crea la migración. T-49 |
+| **Habitaciones** | ✅ | Id, Codigo (máx. 20), **TipoHabitacionId**, Activa | PK Id. **Índice único** `IX_Habitaciones_Codigo` (sin distinguir mayúsculas). CHECK Codigo no vacío. **FK TipoHabitacionId → TiposHabitacion (Restrict)**: el tipo ya no es un texto repetido en cada fila, sino una referencia al catálogo (normalización, T-49). Baja lógica con `Activa` (T-36). Etapa 4 |
 | **Camas** | ✅ | Id, HabitacionId, Codigo (máx. 20), Activa | FK HabitacionId → Habitaciones (Restrict: nada se borra). **Índice único** `UX_Camas_HabitacionId_Codigo` (la "A" puede existir en habitaciones distintas). CHECK Codigo no vacío. **No guarda si está ocupada**: eso se calcula a partir de las hospitalizaciones (T-36); `Activa = false` es "fuera de servicio". Etapa 4 |
 | **Hospitalizaciones** | ✅ | Id, PacienteId, CamaId, FechaIngreso, FechaEgreso? (nulo = activa) (`datetime2(0)`), RowVersion | FKs a Pacientes y Camas (Restrict: nada se borra). **Dos índices únicos filtrados** donde `FechaEgreso IS NULL`: `UX_Hospitalizaciones_CamaId_Activa` (una cama, una hospitalización activa; RN-03) y `UX_Hospitalizaciones_PacienteId_Activa` (un paciente, una cama a la vez). CHECK `FechaEgreso` nula o ≥ `FechaIngreso`. `RowVersion` para el egreso simultáneo (T-37). Etapa 4 |
 | **Medicamentos** | ✅ | Id, Nombre (máx. 150), StockMinimo, Activo | **Índice único** `IX_Medicamentos_Nombre` (sin distinguir mayúsculas). CHECK Nombre no vacío y CHECK StockMinimo entre 0 y 1,000,000. No se borran: baja lógica con `Activo` (T-38). Se crea en la Etapa 5A |
@@ -71,6 +118,9 @@ erDiagram
 - **La ocupación de una cama se calcula, no se guarda.** Una cama está ocupada si tiene una hospitalización sin fecha de egreso; así registrar el egreso libera la cama en la misma operación y nunca hay dos datos que discrepen (misma idea que el stock y la edad). El porcentaje de ocupación = ocupadas ÷ camas en servicio (T-36).
 - **Una hospitalización cerrada se conserva:** el egreso solo llena `FechaEgreso`; la fila queda como historial. Por eso los índices únicos de arriba son *filtrados* y solo miran las activas.
 - **El dashboard no tiene tablas propias** (Etapa 6, T-45): cada cifra se calcula al abrir la pantalla con consultas sobre `Citas` (agrupadas por estado, por el día de `Inicio`), `Camas` y `Hospitalizaciones` (ocupación) y los lotes y movimientos (existencias críticas). No hay migración. Guardar "indicadores" crearía otro número que mantener sincronizado.
+- **Los tipos de habitación son una tabla, no un texto (normalización, T-49).** Antes `Habitaciones.Tipo` repetía "General" o "Individual" en cada fila y la lista permitida estaba fija en el código y en un CHECK; para agregar un tipo había que cambiar el programa. Ahora `TiposHabitacion` guarda cada tipo una sola vez y `Habitaciones` apunta a él con `TipoHabitacionId`: renombrar un tipo cambia todas sus habitaciones a la vez, y un tipo nuevo es una fila, no un cambio de código. La migración copia el tipo de cada habitación existente antes de quitar la columna vieja.
+- **Los roles personalizados no dan permisos (T-49).** La matriz de permisos (RN-07) está escrita en el código para los seis roles del sistema; un rol nuevo se puede asignar, pero no abre ningún módulo hasta que se programen sus permisos (cambio de alcance: se consulta antes).
+- **Descartar una notificación no la borra (T-49).** Se marca `Descartada` y deja de verse y de contarse; la fila queda para que la deduplicación (RN-06) siga sabiendo que ese aviso ya se envió.
 - **Hora local** (`datetime2` sin zona): un solo hospital, sin husos horarios.
 - **Nombres de tablas:** plural en español (`Citas`); `Auditoria` se conserva en singular por ser un sustantivo colectivo.
 - **Longitudes explícitas** en todos los textos y campos opcionales marcados con `?` (RNF-04).
@@ -111,4 +161,8 @@ erDiagram
 | Dar de baja a un paciente con hospitalización activa | PacienteService (se bloquea y dice en qué cama está; tras el egreso sí se puede) | — | ✅ Etapa 4 |
 | No se da de baja una habitación ni se saca una cama de servicio con un paciente hospitalizado; ingresar contra sacar la cama de servicio tiene un solo ganador (T-36, T-37) | HabitacionService (transacción serializable; explica cuántos pacientes y que primero se egresa) | — | ✅ Etapa 4 |
 | Solo el Administrador administra habitaciones y camas; Administrador y Enfermería ingresan, egresan y ven el tablero (RN-07) | `[Authorize(Roles)]` por acción (`HabitacionesController`, `HospitalizacionController`) | — | ✅ Etapa 4 (roles, anónimos, POST directos, token antifalsificación y guardián por reflexión) |
-| Habitación: código único sin distinguir mayúsculas; cama: código único dentro de su habitación; tipo de la lista fija (RF-17) | HabitacionService (limpia espacios y revisa largo, vacío, tipo y duplicados; traduce el choque simultáneo) | Índices únicos y CHECK de código y de tipo | ✅ Etapa 4 |
+| Habitación: código único sin distinguir mayúsculas; cama: código único dentro de su habitación; tipo elegido del catálogo y activo (RF-17, T-49) | HabitacionService (limpia espacios y revisa largo, vacío, tipo existente y activo, y duplicados; traduce el choque simultáneo) | Índices únicos, CHECK de código y FK al tipo | ✅ Etapa 4 y T-49 |
+| Tipos de habitación: nombre único (sin distinguir mayúsculas); no se da de baja un tipo en uso por habitaciones activas; altas y bajas auditadas (T-49) | TipoHabitacionService (transacción con la auditoría: todo o nada) | Índice único en Nombre; CHECK de nombre; FK Restrict desde Habitaciones | ✅ T-49 (incluye la auditoría que falla y la base de datos rechazando un duplicado directo) |
+| La migración de tipos conserva las habitaciones existentes y se puede deshacer (T-49) | Migraciones `NormalizaTiposDeHabitacion` y `AgregaDescarteDeNotificaciones` (escritas a mano para copiar los datos) | — | ✅ T-49 (crea una base con el esquema anterior, migra hacia adelante, hacia atrás y otra vez adelante, y comprueba que el modelo coincide con la instantánea) |
+| Roles: nombre único sin acentos ni mayúsculas; los 6 del sistema no se renombran ni eliminan; un rol con usuarios no se elimina; máximo 20 personalizados; todo auditado (T-49) | RolService (transacción con la auditoría) | Índice único de Identity en el nombre normalizado | ✅ T-49 |
+| Cada persona descarta solo sus notificaciones; el aviso descartado no reaparece mientras siga sin leerse (RN-06, T-49) | NotificacionService | Índice único filtrado de RN-06 | ✅ T-49 |

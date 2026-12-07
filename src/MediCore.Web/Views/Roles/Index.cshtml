@@ -1,0 +1,97 @@
+@model ListaRolesViewModel
+@{
+    ViewData["Title"] = "Roles";
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-controller="Usuarios" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Usuarios</a>
+        <h1 class="h3">Roles</h1>
+        <p class="subtitulo">Los roles que se pueden asignar a los usuarios.</p>
+    </div>
+</div>
+
+<div class="alert alert-info d-flex align-items-start gap-2" role="note">
+    <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+    <div>
+        Los <strong>seis roles del sistema</strong> tienen permisos fijos (RN-07) y no se pueden renombrar ni eliminar.
+        Un <strong>rol personalizado</strong> se puede asignar a un usuario, pero por sí mismo no abre ningún módulo: los permisos
+        solo existen para los seis roles del sistema.
+    </div>
+</div>
+
+<section class="panel mb-4" aria-labelledby="titulo-nuevo-rol">
+    <h2 class="h5 mb-3" id="titulo-nuevo-rol">Agregar un rol</h2>
+    <form asp-action="Crear" method="post" class="row g-2 align-items-end">
+        <div class="col-12 col-sm">
+            <label for="nombre" class="form-label">Nombre del rol nuevo</label>
+            <input type="text" id="nombre" name="nombre" class="form-control" maxlength="@RolService.LongitudMaximaNombre"
+                   autocomplete="off" aria-describedby="ayuda-rol" />
+            <div id="ayuda-rol" class="form-text">
+                Letras, números, espacios y guiones. Hay @Model.RolesPersonalizados de @RolService.MaximoDeRolesPersonalizados roles personalizados.
+            </div>
+        </div>
+        <div class="col-12 col-sm-auto">
+            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar rol</button>
+        </div>
+    </form>
+</section>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Rol</th>
+                <th>Tipo</th>
+                <th>Usuarios</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var rol in Model.Roles)
+            {
+                <tr>
+                    <td class="fw-bold">@rol.NombreVisible</td>
+                    <td>
+                        @if (rol.EsDelSistema)
+                        {
+                            <span class="badge text-bg-primary">Del sistema</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Personalizado</span>
+                        }
+                    </td>
+                    <td>@rol.Usuarios</td>
+                    <td class="text-end celda-acciones">
+                        @if (rol.EsDelSistema)
+                        {
+                            <span class="text-muted small">Permisos fijos</span>
+                        }
+                        else
+                        {
+                            <div class="acciones-fila">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Editar" asp-route-id="@rol.Id"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+
+                                @if (rol.Usuarios > 0)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled
+                                            title="Lo tienen usuarios: cámbiales el rol primero.">
+                                        <i class="bi bi-trash" aria-hidden="true"></i> Eliminar
+                                    </button>
+                                }
+                                else
+                                {
+                                    <form asp-action="Eliminar" asp-route-id="@rol.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar este rol? Esta acción no se puede deshacer.');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> Eliminar</button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

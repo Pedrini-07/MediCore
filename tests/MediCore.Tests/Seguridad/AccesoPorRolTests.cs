@@ -21,6 +21,8 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         "/Consultas",
         "/Hospitalizacion",
         "/Habitaciones", "/Habitaciones/Crear",
+        "/TiposHabitacion", "/TiposHabitacion/Crear",
+        "/Roles",
         "/Medicamentos", "/Medicamentos/Crear",
         "/Alertas",
         "/Dashboard",
@@ -38,6 +40,9 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
             "/Citas",
             "/Hospitalizacion",
             "/Habitaciones", "/Habitaciones/Crear",
+            // El catálogo de tipos de habitación y los roles personalizados también son del Administrador (T-49).
+            "/TiposHabitacion", "/TiposHabitacion/Crear",
+            "/Roles",
             // En farmacia el Administrador solo consulta: puede ver los medicamentos, pero no crearlos (sección 3 de decisiones.md).
             "/Medicamentos",
             // Las alertas de inventario (CU-10) también son solo consulta para el Administrador.
@@ -288,6 +293,64 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         var respuesta = await cliente.GetAsync("/Pacientes/Edit/1");
 
         Assert.True(EsAccesoDenegado(respuesta), $"{rol} no debería abrir la edición de pacientes, pero recibió {(int)respuesta.StatusCode}.");
+    }
+
+    [Theory]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Solo_el_Administrador_administra_los_tipos_de_habitacion_y_los_roles(string rol)
+    {
+        // T-49: el catálogo de tipos de habitación y los roles personalizados son del Administrador. La autorización se revisa antes de
+        // buscar nada, así que sirven ids que no existen.
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        foreach (var ruta in new[] { "/TiposHabitacion/Editar/1", "/Roles/Editar/uno" })
+        {
+            var pantalla = await cliente.GetAsync(ruta);
+
+            Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
+        }
+
+        var rutasDeEscritura = new[]
+        {
+            "/TiposHabitacion/Crear",
+            "/TiposHabitacion/Editar/1",
+            "/TiposHabitacion/CambiarEstado/1",
+            "/Roles/Crear",
+            "/Roles/Editar/uno",
+            "/Roles/Eliminar/uno",
+        };
+
+        foreach (var ruta in rutasDeEscritura)
+        {
+            var envio = await cliente.PostAsync(ruta, new FormUrlEncodedContent([]));
+
+            Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)envio.StatusCode}.");
+        }
+    }
+
+    [Theory]
+    [InlineData(Roles.Administrador)]
+    [InlineData(Roles.Recepcion)]
+    [InlineData(Roles.Medico)]
+    [InlineData(Roles.Enfermeria)]
+    [InlineData(Roles.Farmacia)]
+    [InlineData(Roles.Direccion)]
+    public async Task Los_seis_roles_pueden_descartar_sus_propias_notificaciones(string rol)
+    {
+        // Como la bandeja, descartar es de cada persona. Un id que no existe no es un acceso denegado: el servicio responde "no existe".
+        await using var fabrica = db.CrearFabrica();
+        var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
+
+        var respuesta = await FormulariosHttp.EnviarAsync(
+            cliente, "/Notificaciones", "/Notificaciones/Descartar", new Dictionary<string, string> { ["id"] = long.MaxValue.ToString() });
+
+        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+        Assert.DoesNotContain("/Account/AccessDenied", respuesta.Headers.Location!.OriginalString);
     }
 
     [Theory]

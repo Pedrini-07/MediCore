@@ -14,6 +14,11 @@ public static class AccionesAuditoria
     public const string UsuarioActivado = "USUARIO_ACTIVADO";
     public const string UsuarioDesactivado = "USUARIO_DESACTIVADO";
 
+    // Roles personalizados (T-49): se auditan el alta, el cambio de nombre y la eliminación. Los seis roles del sistema no se tocan.
+    public const string RolCreado = "ROL_CREADO";
+    public const string RolRenombrado = "ROL_RENOMBRADO";
+    public const string RolEliminado = "ROL_ELIMINADO";
+
     // Médicos (RF-05)
     public const string MedicoCreado = "MEDICO_CREADO";
     public const string MedicoEspecialidadesCambiadas = "MEDICO_ESPECIALIDADES_CAMBIADAS";
@@ -38,6 +43,10 @@ public static class AccionesAuditoria
     public const string HabitacionDesactivada = "HABITACION_DESACTIVADA";
     public const string CamaEnServicio = "CAMA_EN_SERVICIO";
     public const string CamaFueraDeServicio = "CAMA_FUERA_DE_SERVICIO";
+
+    // Catálogo de tipos de habitación (RF-17, T-49): se auditan las bajas y reactivaciones. El detalle lleva solo el nombre del tipo.
+    public const string TipoHabitacionActivado = "TIPO_HABITACION_ACTIVADO";
+    public const string TipoHabitacionDesactivado = "TIPO_HABITACION_DESACTIVADO";
 
     // Hospitalización (RF-18, RF-20): se auditan el ingreso y el egreso. El detalle lleva paciente y cama; ningún dato clínico (RNF-03).
     public const string IngresoRegistrado = "INGRESO_REGISTRADO";

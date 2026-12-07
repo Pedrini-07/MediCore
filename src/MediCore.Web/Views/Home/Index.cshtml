@@ -11,6 +11,7 @@
     var veHospitalizacion = User.EstaEnAlgunRol(GruposDeRoles.GestionHospitalizacion);
     var veInventario = User.EstaEnAlgunRol(GruposDeRoles.ConsultaInventario);
     var veDashboard = User.EstaEnAlgunRol(GruposDeRoles.ConsultaDashboard);
+    var tieneRolDelSistema = User.EstaEnAlgunRol(GruposDeRoles.TodosLosRoles);
 }
 
 <div class="encabezado-pagina">
@@ -156,6 +157,18 @@
         </div>
     }
 </div>
+
+@if (!tieneRolDelSistema)
+{
+    @* Un rol personalizado (T-49) se puede asignar, pero no abre ningún módulo: los permisos solo existen para los seis roles del sistema. *@
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div>
+            Tu rol (@roles) todavía no tiene módulos asignados. Pide a un administrador que te cambie a uno de los roles del sistema
+            para poder usar MediCore.
+        </div>
+    </div>
+}
 
 <div class="alert alert-info d-flex align-items-start gap-2" role="note">
     <i class="bi bi-info-circle-fill" aria-hidden="true"></i>

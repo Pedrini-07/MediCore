@@ -604,7 +604,7 @@ public class HospitalizacionServiceTests(TestDatabase db) : IClassFixture<TestDa
         }
 
         // Dos habitaciones: una en servicio con tres camas (ocupada, libre y fuera de servicio) y una de baja con una cama.
-        var uno = await HospitalizacionesDePrueba.CrearHabitacionAsync(db, $"{marca}-1", TipoHabitacion.Individual, camas: new[] { "A", "B", "C" });
+        var uno = await HospitalizacionesDePrueba.CrearHabitacionAsync(db, $"{marca}-1", TiposDePrueba.Individual, camas: new[] { "A", "B", "C" });
         var dos = await HospitalizacionesDePrueba.CrearHabitacionAsync(db, $"{marca}-2", activa: false, camas: new[] { "A" });
         var hospitalizacion = await HospitalizacionesDePrueba.HospitalizarAsync(db, paciente.Id, uno.Camas[0].Id, IngresoAyer);
         await PonerFueraDeServicioAsync(actor, uno.Camas[2].Id);

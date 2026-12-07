@@ -9,16 +9,17 @@ namespace MediCore.Web.Data.Seed;
 /// </summary>
 internal static class DemostracionDeHospitalizacion
 {
-    private sealed record HabitacionDemo(string Codigo, TipoHabitacion Tipo, bool Activa, (string Codigo, bool Activa)[] Camas);
+    /// <summary><c>Tipo</c> es el nombre del tipo de habitación (tabla TiposHabitacion): las migraciones ya crean estos tres.</summary>
+    private sealed record HabitacionDemo(string Codigo, string Tipo, bool Activa, (string Codigo, bool Activa)[] Camas);
 
     private static readonly HabitacionDemo[] Habitaciones =
     [
-        new("101", TipoHabitacion.General, true, [("A", true), ("B", true), ("C", true)]),
-        new("102", TipoHabitacion.General, true, [("A", true), ("B", false)]), // la B, fuera de servicio
-        new("201", TipoHabitacion.Individual, true, [("A", true)]),
-        new("202", TipoHabitacion.Individual, true, [("A", true)]),
-        new("UCI-1", TipoHabitacion.CuidadosIntensivos, true, [("A", true), ("B", true)]),
-        new("301", TipoHabitacion.General, false, [("A", true), ("B", true)]), // habitación dada de baja
+        new("101", "General", true, [("A", true), ("B", true), ("C", true)]),
+        new("102", "General", true, [("A", true), ("B", false)]), // la B, fuera de servicio
+        new("201", "Individual", true, [("A", true)]),
+        new("202", "Individual", true, [("A", true)]),
+        new("UCI-1", "Cuidados intensivos", true, [("A", true), ("B", true)]),
+        new("301", "General", false, [("A", true), ("B", true)]), // habitación dada de baja
     ];
 
     /// <summary>
@@ -47,6 +48,7 @@ internal static class DemostracionDeHospitalizacion
         AppDbContext db, ResumenDeDemostracion resumen, CancellationToken cancellationToken)
     {
         var camas = new Dictionary<string, Cama>();
+        var tipos = await ObtenerTiposAsync(db, cancellationToken);
 
         foreach (var demo in Habitaciones)
         {
@@ -57,7 +59,7 @@ internal static class DemostracionDeHospitalizacion
                 continue;
             }
 
-            var habitacion = new Habitacion { Codigo = demo.Codigo, Tipo = demo.Tipo, Activa = demo.Activa };
+            var habitacion = new Habitacion { Codigo = demo.Codigo, TipoHabitacionId = tipos[demo.Tipo], Activa = demo.Activa };
             foreach (var (codigoCama, activa) in demo.Camas)
             {
                 var cama = new Cama { Codigo = codigoCama, Activa = activa };
@@ -72,6 +74,34 @@ internal static class DemostracionDeHospitalizacion
 
         await db.SaveChangesAsync(cancellationToken);
         return camas;
+    }
+
+    /// <summary>
+    /// Los tipos de habitación que usan las habitaciones de demostración, por nombre. Normalmente ya existen (los crea la migración);
+    /// si falta alguno se crea aquí. La comparación no distingue mayúsculas, igual que el índice único de la base de datos.
+    /// </summary>
+    private static async Task<Dictionary<string, int>> ObtenerTiposAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        var nombres = Habitaciones.Select(h => h.Tipo).Distinct().ToList();
+
+        var tipos = await db.TiposHabitacion
+            .Where(t => nombres.Contains(t.Nombre))
+            .ToDictionaryAsync(t => t.Nombre, t => t.Id, StringComparer.OrdinalIgnoreCase, cancellationToken);
+
+        var faltantes = nombres.Where(nombre => !tipos.ContainsKey(nombre)).ToList();
+        if (faltantes.Count > 0)
+        {
+            var nuevos = faltantes.Select(nombre => new TipoHabitacion { Nombre = nombre }).ToList();
+            db.TiposHabitacion.AddRange(nuevos);
+            await db.SaveChangesAsync(cancellationToken);
+
+            foreach (var tipo in nuevos)
+            {
+                tipos[tipo.Nombre] = tipo.Id;
+            }
+        }
+
+        return tipos;
     }
 
     public static async Task CargarHospitalizacionesAsync(

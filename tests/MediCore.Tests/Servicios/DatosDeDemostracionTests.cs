@@ -50,7 +50,7 @@ public class DatosDeDemostracionTests(TestDatabase db) : IClassFixture<TestDatab
         await using var contexto = db.CrearContexto();
 
         Assert.False(resumen.NoCreoNada);
-        Assert.Equal(10, resumen.Usuarios);
+        Assert.Equal(11, resumen.Usuarios);
         Assert.Equal(4, resumen.Medicos);
         Assert.Equal(20, resumen.Pacientes);
         Assert.Equal(6, resumen.Habitaciones);
@@ -106,15 +106,15 @@ public class DatosDeDemostracionTests(TestDatabase db) : IClassFixture<TestDatab
         {
             var userManager = alcance.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-            // El administrador no lo crea este cargador (lo crea el arranque normal con su contraseña secreta).
-            foreach (var rol in Roles.Todos.Where(r => r != Roles.Administrador))
+            // El primer administrador (Admin1) lo crea el arranque normal con su contraseña secreta; el cargador agrega Admin2.
+            foreach (var rol in Roles.Todos)
             {
                 var usuarios = await userManager.GetUsersInRoleAsync(rol);
-                Assert.Contains(usuarios, u => u.Email!.EndsWith("@medicore.local", StringComparison.Ordinal));
+                Assert.Contains(usuarios, u => u.Email!.EndsWith("@medicore.com", StringComparison.Ordinal));
             }
         }
 
-        foreach (var correo in new[] { "recepcion@medicore.local", "dra.salazar@medicore.local", "farmacia@medicore.local" })
+        foreach (var correo in new[] { "Recepcion1@medicore.com", "Medico1@medicore.com", "Farmacia1@medicore.com", "Admin2@medicore.com" })
         {
             // Un cliente nuevo por cada persona: con una sesión ya abierta, la página de login redirige y no tendría el formulario.
             var cliente = UsuariosDePrueba.CrearCliente(fabrica);
@@ -124,7 +124,7 @@ public class DatosDeDemostracionTests(TestDatabase db) : IClassFixture<TestDatab
 
         // Una cuenta de recepción dada de baja, para ver el filtro de usuarios inactivos.
         await using var contexto = db.CrearContexto();
-        var dadaDeBaja = await contexto.Users.SingleAsync(u => u.Email == "recepcion.baja@medicore.local");
+        var dadaDeBaja = await contexto.Users.SingleAsync(u => u.Email == "Recepcion2@medicore.com");
         Assert.False(dadaDeBaja.Activo);
     }
 
@@ -303,14 +303,14 @@ public class DatosDeDemostracionTests(TestDatabase db) : IClassFixture<TestDatab
         Assert.All(cerradas, h => Assert.True(h.FechaEgreso >= h.FechaIngreso && h.FechaEgreso <= Ahora));
 
         // Camas para todos los estados del tablero: ocupada, libre y fuera de servicio (cama o habitación).
-        var camas = await contexto.Camas.AsNoTracking().Include(c => c.Habitacion).ToListAsync();
+        var camas = await contexto.Camas.AsNoTracking().Include(c => c.Habitacion).ThenInclude(h => h.Tipo).ToListAsync();
         var ocupadas = activas.Select(h => h.CamaId).ToHashSet();
         Assert.Contains(camas, c => c.Activa && c.Habitacion.Activa && !ocupadas.Contains(c.Id));
         Assert.Contains(camas, c => !c.Activa);
         Assert.Contains(camas, c => !c.Habitacion.Activa);
         Assert.Equal(
-            new[] { TipoHabitacion.General, TipoHabitacion.Individual, TipoHabitacion.CuidadosIntensivos },
-            camas.Select(c => c.Habitacion.Tipo).Distinct().OrderBy(t => t).ToArray());
+            new[] { TiposDePrueba.CuidadosIntensivos, TiposDePrueba.General, TiposDePrueba.Individual },
+            camas.Select(c => c.Habitacion.Tipo.Nombre).Distinct().OrderBy(t => t, StringComparer.Ordinal).ToArray());
     }
 
     // ---------------------------------------------------------------------------------------------------------------------
@@ -392,7 +392,7 @@ public class DatosDeDemostracionTests(TestDatabase db) : IClassFixture<TestDatab
         await AsegurarCargaAsync();
         await using var contexto = db.CrearContexto();
 
-        var farmacia = await contexto.Users.SingleAsync(u => u.Email == "farmacia@medicore.local");
+        var farmacia = await contexto.Users.SingleAsync(u => u.Email == "Farmacia1@medicore.com");
         var lotes = await contexto.Lotes.AsNoTracking().Include(l => l.Movimientos).ToListAsync();
 
         Assert.NotEmpty(lotes);
@@ -454,9 +454,54 @@ public class DatosDeDemostracionContrasenaTests(TestDatabase db) : IClassFixture
         await using var contexto = db.CrearContexto();
         Assert.Equal(0, await contexto.Pacientes.CountAsync());
         Assert.Equal(0, await contexto.Medicamentos.CountAsync());
-        Assert.Equal(0, await contexto.Users.CountAsync(u => u.Email!.EndsWith("@medicore.local")));
+        Assert.Equal(0, await contexto.Users.CountAsync(u => u.Email!.EndsWith("@medicore.com")));
     }
 
+}
+
+/// <summary>Con el marcador {usuario} en la contraseña cada cuenta tiene la suya (T-48). También con su propia base de datos.</summary>
+public class DatosDeDemostracionContrasenaPorCuentaTests(TestDatabase db) : IClassFixture<TestDatabase>
+{
+    private static readonly RelojFijo Reloj = new(new DateTime(2026, 12, 2, 10, 15, 0));
+
+    [Fact]
+    public async Task Con_el_marcador_usuario_cada_cuenta_entra_con_su_propia_contrasena()
+    {
+        await using var fabrica = db.CrearFabrica();
+
+        using (var alcance = fabrica.Services.CreateScope())
+        {
+            await DatosDeDemostracion.CargarAsync(alcance.ServiceProvider, "{usuario}03", Reloj);
+        }
+
+        using (var alcance = fabrica.Services.CreateScope())
+        {
+            var userManager = alcance.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+            foreach (var (correo, contrasena, rol) in new[]
+            {
+                ("Enfermeria1@medicore.com", "Enfermeria103", Roles.Enfermeria),
+                ("Enfermeria2@medicore.com", "Enfermeria203", Roles.Enfermeria),
+                ("Medico1@medicore.com", "Medico103", Roles.Medico),
+                ("Medico4@medicore.com", "Medico403", Roles.Medico),
+                ("Recepcion1@medicore.com", "Recepcion103", Roles.Recepcion),
+                ("Farmacia1@medicore.com", "Farmacia103", Roles.Farmacia),
+                ("Direccion1@medicore.com", "Direccion103", Roles.Direccion),
+                ("Admin2@medicore.com", "Admin203", Roles.Administrador),
+            })
+            {
+                var usuario = await userManager.FindByEmailAsync(correo);
+                Assert.NotNull(usuario);
+                Assert.True(await userManager.CheckPasswordAsync(usuario, contrasena), $"{correo} debería entrar con {contrasena}.");
+                Assert.True(await userManager.IsInRoleAsync(usuario, rol), $"{correo} debería tener el rol {rol}.");
+            }
+
+            // La contraseña de una cuenta no sirve en otra.
+            var medico = await userManager.FindByEmailAsync("Medico1@medicore.com");
+            Assert.NotNull(medico);
+            Assert.False(await userManager.CheckPasswordAsync(medico, "Enfermeria103"));
+        }
+    }
 }
 
 /// <summary>Qué pasa si ya hay datos capturados a mano que chocan por nombre. También con su propia base de datos.</summary>
@@ -470,7 +515,7 @@ public class DatosDeDemostracionSobreDatosExistentesTests(TestDatabase db) : ICl
         // Datos "capturados a mano" que chocan por nombre con los de demostración.
         await using (var contexto = db.CrearContexto())
         {
-            var habitacion = new Habitacion { Codigo = "101", Tipo = TipoHabitacion.Individual };
+            var habitacion = new Habitacion { Codigo = "101", TipoHabitacionId = await TiposDePrueba.IdAsync(contexto, TiposDePrueba.Individual) };
             habitacion.Camas.Add(new Cama { Codigo = "Z" });
             contexto.Habitaciones.Add(habitacion);
             contexto.Medicamentos.Add(new Medicamento { Nombre = "Paracetamol 500 mg tabletas", StockMinimo = 5 });
@@ -491,7 +536,7 @@ public class DatosDeDemostracionSobreDatosExistentesTests(TestDatabase db) : ICl
 
         // Lo capturado a mano quedó como estaba.
         var original = await verificacion.Habitaciones.Include(h => h.Camas).SingleAsync(h => h.Codigo == "101");
-        Assert.Equal(TipoHabitacion.Individual, original.Tipo);
+        Assert.Equal(await TiposDePrueba.IdAsync(verificacion, TiposDePrueba.Individual), original.TipoHabitacionId);
         Assert.Equal(new[] { "Z" }, original.Camas.Select(c => c.Codigo).ToArray());
 
         var paracetamol = await verificacion.Medicamentos.Include(m => m.Lotes).SingleAsync(m => m.Nombre == "Paracetamol 500 mg tabletas");

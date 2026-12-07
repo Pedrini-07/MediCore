@@ -1,14 +1,22 @@
 namespace MediCore.Web.Domain.Entities;
 
 /// <summary>
-/// Tipos de habitación (RF-17). El documento no los define; la lista la aprobó Pedro el 12 de noviembre (decisión T-36).
-/// En la base de datos se guardan como texto ("CuidadosIntensivos"), para que se entiendan al mirar la tabla en SSMS.
+/// Un tipo de habitación (RF-17), por ejemplo "General", "Individual" o "Cuidados intensivos". El documento no los define: la lista inicial
+/// la aprobó Pedro el 12 de noviembre (decisión T-36) y desde la decisión T-49 es una TABLA (normalizada) que el Administrador mantiene
+/// desde la pantalla de habitaciones, en lugar de una lista fija en el código.
+/// No se borra: se da de baja con <see cref="Activo"/> = false. Un tipo dado de baja ya no se ofrece al crear habitaciones, pero las
+/// habitaciones que ya lo tenían lo conservan.
 /// </summary>
-public enum TipoHabitacion
+public class TipoHabitacion
 {
-    General = 1,
-    Individual = 2,
-    CuidadosIntensivos = 3,
+    public int Id { get; set; }
+
+    /// <summary>Cómo se lee en pantalla, por ejemplo "Cuidados intensivos". Único entre tipos (sin distinguir mayúsculas).</summary>
+    public string Nombre { get; set; } = string.Empty;
+
+    public bool Activo { get; set; } = true;
+
+    public List<Habitacion> Habitaciones { get; set; } = [];
 }
 
 /// <summary>
@@ -22,7 +30,9 @@ public class Habitacion
     /// <summary>Código que se ve en pantalla, por ejemplo "101" o "UCI-2". Único entre habitaciones.</summary>
     public string Codigo { get; set; } = string.Empty;
 
-    public TipoHabitacion Tipo { get; set; } = TipoHabitacion.General;
+    /// <summary>Su tipo (tabla TiposHabitacion). Toda habitación tiene uno.</summary>
+    public int TipoHabitacionId { get; set; }
+    public TipoHabitacion Tipo { get; set; } = null!;
 
     public bool Activa { get; set; } = true;
 

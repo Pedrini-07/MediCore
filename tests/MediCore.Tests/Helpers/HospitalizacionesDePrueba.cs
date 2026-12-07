@@ -1,6 +1,7 @@
 using MediCore.Web.Data;
 using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Habitaciones;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MediCore.Tests.Helpers;
@@ -12,6 +13,42 @@ public sealed record HabitacionDePrueba(int Id, string Codigo, IReadOnlyList<Cam
 {
     /// <summary>La primera cama, para las pruebas que solo necesitan una.</summary>
     public CamaDePrueba Cama => Camas[0];
+}
+
+/// <summary>
+/// Los nombres de los tres tipos de habitación que crea la migración NormalizaTiposDeHabitacion (T-49). Las pruebas los usan por nombre y
+/// <see cref="IdAsync(AppDbContext, string)"/> encuentra su Id (o crea el tipo si el nombre es otro).
+/// </summary>
+public static class TiposDePrueba
+{
+    public const string General = "General";
+    public const string Individual = "Individual";
+    public const string CuidadosIntensivos = "Cuidados intensivos";
+
+    /// <summary>El Id del tipo con ese nombre. Si no existe, lo crea (así una prueba puede inventar un tipo propio).</summary>
+    public static async Task<int> IdAsync(AppDbContext contexto, string nombre)
+    {
+        var id = await contexto.TiposHabitacion
+            .Where(t => t.Nombre == nombre)
+            .Select(t => (int?)t.Id)
+            .FirstOrDefaultAsync();
+
+        if (id is not null)
+        {
+            return id.Value;
+        }
+
+        var tipo = new TipoHabitacion { Nombre = nombre };
+        contexto.TiposHabitacion.Add(tipo);
+        await contexto.SaveChangesAsync();
+        return tipo.Id;
+    }
+
+    public static async Task<int> IdAsync(TestDatabase db, string nombre)
+    {
+        await using var contexto = db.CrearContexto();
+        return await IdAsync(contexto, nombre);
+    }
 }
 
 /// <summary>
@@ -27,7 +64,7 @@ public static class HospitalizacionesDePrueba
     public static async Task<HabitacionDePrueba> CrearHabitacionAsync(
         TestDatabase db,
         string? codigo = null,
-        TipoHabitacion tipo = TipoHabitacion.General,
+        string tipo = TiposDePrueba.General,
         bool activa = true,
         string[]? camas = null,
         bool camasEnServicio = true)
@@ -40,7 +77,7 @@ public static class HospitalizacionesDePrueba
     public static async Task<HabitacionDePrueba> CrearHabitacionAsync(
         IServiceProvider servicios,
         string? codigo = null,
-        TipoHabitacion tipo = TipoHabitacion.General,
+        string tipo = TiposDePrueba.General,
         bool activa = true,
         string[]? camas = null,
         bool camasEnServicio = true)
@@ -70,12 +107,12 @@ public static class HospitalizacionesDePrueba
     }
 
     private static async Task<HabitacionDePrueba> GuardarHabitacionAsync(
-        AppDbContext contexto, string? codigo, TipoHabitacion tipo, bool activa, string[]? camas, bool camasEnServicio)
+        AppDbContext contexto, string? codigo, string tipo, bool activa, string[]? camas, bool camasEnServicio)
     {
         var habitacion = new Habitacion
         {
             Codigo = codigo ?? CodigoUnico(),
-            Tipo = tipo,
+            TipoHabitacionId = await TiposDePrueba.IdAsync(contexto, tipo),
             Activa = activa,
             Camas = (camas ?? new[] { "A" }).Select(c => new Cama { Codigo = c, Activa = camasEnServicio }).ToList(),
         };

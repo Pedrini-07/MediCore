@@ -48,7 +48,7 @@ Todos los comandos se ejecutan desde la carpeta raíz del repositorio.
    ```
 
 5. **Ejecutar:** `dotnet run --project src/MediCore.Web --launch-profile https`
-   Entra con `admin@medicore.local` y la contraseña del paso 1.
+   Entra con `Admin1@medicore.com` (el correo del administrador inicial sale de `Seed:AdminEmail` en `appsettings.json`) y la contraseña del paso 1.
 
 ## Datos de demostración
 
@@ -64,15 +64,30 @@ $env:Demostracion__Password = "<contraseña de los usuarios de demostración>"
 dotnet run --project src/MediCore.Web --launch-profile https
 ```
 
-La contraseña (mínimo 8 caracteres, con mayúscula, minúscula y número) es la que usarán **todos** los usuarios de demostración:
-`recepcion@medicore.local`, `dra.salazar@medicore.local`, `dr.quintero@medicore.local`, `dra.ortega@medicore.local`,
-`dr.beltran@medicore.local`, `enfermeria1@medicore.local`, `enfermeria2@medicore.local`, `farmacia@medicore.local` y
-`direccion@medicore.local` (más `recepcion.baja@medicore.local`, una cuenta dada de baja). El administrador sigue siendo el de
-siempre. Al terminar de cargar, la aplicación arranca normal; en la consola aparece el resumen de lo creado.
+Las cuentas se llaman como su rol y un número, todas con el dominio `@medicore.com`:
+
+| Cuenta | Rol |
+|---|---|
+| `Admin1` | Administrador (la crea el arranque normal con `Seed:AdminPassword`, no este cargador) |
+| `Admin2` | Administrador (segunda cuenta) |
+| `Recepcion1` | Recepción |
+| `Recepcion2` | Recepción, **dada de baja** (no puede entrar; sirve para mostrar el filtro de inactivos) |
+| `Medico1` a `Medico4` | Médico (Dra. Salazar, Dr. Quintero, Dra. Ortega y Dr. Beltrán) |
+| `Enfermeria1`, `Enfermeria2` | Enfermería |
+| `Farmacia1` | Farmacia |
+| `Direccion1` | Dirección |
+
+Por ejemplo, `Enfermeria1@medicore.com`. La contraseña (mínimo 8 caracteres, con mayúscula, minúscula y número) puede ser **una sola
+para todas las cuentas** o **una por cuenta**: si escribes `{usuario}` dentro, se reemplaza por el nombre de la cuenta. Con
+`"{usuario}Demo1"`, `Enfermeria1` entra con `Enfermeria1Demo1` y `Medico2` con `Medico2Demo1`. Las contraseñas nunca se escriben en el
+código: vienen de esta configuración (T-48). Al terminar de cargar, la aplicación arranca normal; en la consola aparece el resumen de
+lo creado.
 
 Se puede pedir otra vez sin miedo: **no duplica nada** (si todo ya estaba, avisa que no creó nada nuevo). Para dejar de pedirlo,
 cierra la terminal o ejecuta `Remove-Item Env:Demostracion__Cargar, Env:Demostracion__Password`. Para empezar de cero, borra la base
-de datos `MediCore` desde SSMS y vuelve a ejecutar la aplicación. Detalles y motivos en `docs/decisiones.md` (T-43).
+de datos `MediCore` desde SSMS y vuelve a ejecutar la aplicación. **Si ya cargaste datos con los correos anteriores
+(`@medicore.local`), bórrala:** el cargador busca por correo y, sobre esa base, crearía cuentas y médicos nuevos al lado de los viejos.
+Detalles y motivos en `docs/decisiones.md` (T-43 y T-48).
 
 ## Alertas de inventario
 
@@ -139,7 +154,9 @@ tests/MediCore.Tests/  pruebas xUnit
 - [Decisiones técnicas y funcionales](docs/decisiones.md)
 - [Modelo de datos](docs/modelo-datos.md)
 - [Convenciones de código y de trabajo](docs/convenciones.md)
+- [Permisos por tabla: quién crea, consulta, actualiza y elimina](docs/permisos-por-tabla.md)
 - [Guía de demostración y respaldo](docs/guia-de-demostracion.md)
+- [Instalar MediCore en otra laptop](docs/instalacion-en-otra-laptop.md)
 - [Cumplimiento: requisitos del documento de análisis contra lo construido](docs/cumplimiento.md)
 
 ## Estado
@@ -161,3 +178,4 @@ tests/MediCore.Tests/  pruebas xUnit
 | &nbsp;&nbsp;5B. Alertas de stock mínimo y caducidad (RF-27), avisos sin duplicados (RF-29) y pantalla de alertas (CU-10) | Terminada |
 | 6. Dashboard: citas por estado (RF-31), ocupación de camas y existencias críticas con gráficas (RF-32, CU-11) | Terminada |
 | 7. Cierre y demo: datos de demostración (T-43), respaldo y restauración (T-46), guía de demostración, repaso contra el documento y cabeceras de seguridad (T-47) | En verificación |
+| 8. CRUD completo pedido por el profesor: tipos de habitación normalizados, roles personalizados y descarte de notificaciones (T-49) | En verificación |

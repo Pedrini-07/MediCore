@@ -10,7 +10,7 @@ namespace MediCore.Web.Controllers;
 /// Administración de habitaciones y camas (RF-17). Solo el Administrador entra. La Enfermería no necesita esta pantalla: ve las camas
 /// en el tablero de Hospitalización. Cada acción declara su propio [Authorize] (ver EspecialidadesController).
 /// </summary>
-public class HabitacionesController(IHabitacionService habitaciones) : Controller
+public class HabitacionesController(IHabitacionService habitaciones, ITipoHabitacionService tipos) : Controller
 {
     /// <summary>De regreso a la pantalla de la habitación, donde se ven sus camas.</summary>
     private RedirectToActionResult VolverALaHabitacion(int habitacionId) =>
@@ -31,19 +31,23 @@ public class HabitacionesController(IHabitacionService habitaciones) : Controlle
 
     [HttpGet]
     [Authorize(Roles = Roles.Administrador)]
-    public IActionResult Crear() => View(new HabitacionFormViewModel());
+    public async Task<IActionResult> Crear(CancellationToken cancellationToken) =>
+        View(new HabitacionFormViewModel { Tipos = await tipos.ListarActivosAsync(cancellationToken: cancellationToken) });
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = Roles.Administrador)]
     public async Task<IActionResult> Crear(HabitacionFormViewModel modelo)
     {
+        // Los tipos de la lista no vienen del navegador: se leen de nuevo cada vez que se dibuja el formulario.
+        modelo.Tipos = await tipos.ListarActivosAsync();
+
         if (!ModelState.IsValid)
         {
             return View(modelo);
         }
 
-        var resultado = await habitaciones.CrearAsync(new DatosHabitacion(modelo.Codigo, modelo.Tipo));
+        var resultado = await habitaciones.CrearAsync(new DatosHabitacion(modelo.Codigo, modelo.TipoHabitacionId));
         if (!resultado.Exito)
         {
             ModelState.AddModelError(string.Empty, resultado.Error!);
@@ -66,7 +70,15 @@ public class HabitacionesController(IHabitacionService habitaciones) : Controlle
             return NotFound();
         }
 
-        return View(new EditarHabitacionViewModel { Id = detalle.Id, Codigo = detalle.Codigo, Tipo = detalle.Tipo, Detalle = detalle });
+        return View(new EditarHabitacionViewModel
+        {
+            Id = detalle.Id,
+            Codigo = detalle.Codigo,
+            TipoHabitacionId = detalle.TipoHabitacionId,
+            // Incluye el tipo actual de la habitación aunque esté dado de baja, para que la lista lo siga mostrando.
+            Tipos = await tipos.ListarActivosAsync([detalle.TipoHabitacionId], cancellationToken),
+            Detalle = detalle,
+        });
     }
 
     [HttpPost]
@@ -81,12 +93,14 @@ public class HabitacionesController(IHabitacionService habitaciones) : Controlle
             return NotFound();
         }
 
+        modelo.Tipos = await tipos.ListarActivosAsync([modelo.Detalle.TipoHabitacionId]);
+
         if (!ModelState.IsValid)
         {
             return View(modelo);
         }
 
-        var resultado = await habitaciones.ActualizarAsync(modelo.Id, new DatosHabitacion(modelo.Codigo, modelo.Tipo));
+        var resultado = await habitaciones.ActualizarAsync(modelo.Id, new DatosHabitacion(modelo.Codigo, modelo.TipoHabitacionId));
         if (!resultado.Exito)
         {
             ModelState.AddModelError(string.Empty, resultado.Error!);

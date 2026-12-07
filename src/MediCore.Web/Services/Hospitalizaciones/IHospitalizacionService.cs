@@ -1,4 +1,3 @@
-using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Comunes;
 using MediCore.Web.Services.Habitaciones;
 
@@ -10,10 +9,8 @@ public record PacienteEnCama(int HospitalizacionId, int PacienteId, string Pacie
 /// <summary>Una cama del tablero. <see cref="Paciente"/> solo viene cuando la cama está ocupada.</summary>
 public record CamaDelTablero(int Id, string Codigo, EstadoDeCama Estado, PacienteEnCama? Paciente);
 
-public record HabitacionDelTablero(int Id, string Codigo, TipoHabitacion Tipo, bool Activa, IReadOnlyList<CamaDelTablero> Camas)
-{
-    public string TipoTexto => TiposDeHabitacion.Nombre(Tipo);
-}
+/// <summary>Una habitación del tablero. <see cref="TipoTexto"/> es el nombre de su tipo, tal como se lee en pantalla.</summary>
+public record HabitacionDelTablero(int Id, string Codigo, string TipoTexto, bool Activa, IReadOnlyList<CamaDelTablero> Camas);
 
 /// <summary>
 /// Cuántas camas hay y cómo están (RF-21). Las cuatro cifras de abajo siempre cuadran: <c>Total = Libres + Ocupadas + FueraDeServicio</c> y
@@ -41,10 +38,8 @@ public record OcupacionDeCamas(int Total, int EnServicio, int Ocupadas, int Libr
 public record TableroDeCamas(OcupacionDeCamas Ocupacion, IReadOnlyList<HabitacionDelTablero> Habitaciones);
 
 /// <summary>La cama elegida en la primera pantalla de un ingreso, con el motivo si ya no se puede usar.</summary>
-public record CamaParaIngresar(int Id, string Nombre, string HabitacionCodigo, TipoHabitacion Tipo, EstadoDeCama Estado)
+public record CamaParaIngresar(int Id, string Nombre, string HabitacionCodigo, string TipoTexto, EstadoDeCama Estado)
 {
-    public string TipoTexto => TiposDeHabitacion.Nombre(Tipo);
-
     public bool SePuedeIngresar => Estado == EstadoDeCama.Libre;
 
     public string? MotivoNoDisponible => Estado switch

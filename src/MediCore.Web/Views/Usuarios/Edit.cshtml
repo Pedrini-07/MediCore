@@ -35,13 +35,20 @@
                     @if (Model.EsUsuarioActual)
                     {
                         @* Un select desactivado no se envía con el formulario, por eso el valor viaja en un campo oculto. *@
-                        <select asp-for="Rol" asp-items="OpcionesDeRol.Todas()" class="form-select" disabled="disabled"></select>
+                        <select asp-for="Rol" asp-items="Model.OpcionesDeRol()" class="form-select" disabled="disabled"></select>
                         <input type="hidden" name="Rol" value="@Model.Rol" />
                         <div class="form-text">No puedes cambiar tu propio rol.</div>
                     }
                     else
                     {
-                        <select asp-for="Rol" asp-items="OpcionesDeRol.Todas()" class="form-select"></select>
+                        <div class="input-group">
+                            <select asp-for="Rol" asp-items="Model.OpcionesDeRol()" class="form-select"></select>
+                            @* El mini acceso para agregar, editar o eliminar roles (T-49). *@
+                            <a class="btn btn-outline-secondary" asp-controller="Roles" asp-action="Index"
+                               title="Agregar, editar o eliminar roles">
+                                <i class="bi bi-gear" aria-hidden="true"></i> Administrar roles
+                            </a>
+                        </div>
                     }
                     <span asp-validation-for="Rol" class="text-danger small"></span>
                 </div>

@@ -30,9 +30,17 @@
 
                 <div class="mb-3">
                     <label asp-for="Rol" class="form-label"></label>
-                    <select asp-for="Rol" asp-items="OpcionesDeRol.Todas()" class="form-select">
-                        <option value="">Selecciona un rol</option>
-                    </select>
+                    <div class="input-group">
+                        <select asp-for="Rol" asp-items="Model.OpcionesDeRol()" class="form-select" aria-describedby="ayuda-rol">
+                            <option value="">Selecciona un rol</option>
+                        </select>
+                        @* El mini acceso para agregar, editar o eliminar roles (T-49). Lleva a la pantalla de roles; ahí hay un enlace para volver. *@
+                        <a class="btn btn-outline-secondary" asp-controller="Roles" asp-action="Index"
+                           title="Agregar, editar o eliminar roles">
+                            <i class="bi bi-gear" aria-hidden="true"></i> Administrar roles
+                        </a>
+                    </div>
+                    <div id="ayuda-rol" class="form-text">¿Falta un rol? Agrégalo con «Administrar roles».</div>
                     <span asp-validation-for="Rol" class="text-danger small"></span>
                 </div>
 

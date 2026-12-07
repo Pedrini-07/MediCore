@@ -67,19 +67,31 @@ else
                     </p>
                     <p class="notificacion-fecha">@notificacion.Fecha.ToString("dd/MM/yyyy HH:mm")</p>
                 </div>
-                @if (!notificacion.Leida)
-                {
-                    <form asp-action="MarcarLeida" method="post" class="notificacion-accion">
+                <div class="notificacion-accion d-flex flex-wrap align-items-center justify-content-end gap-2">
+                    @if (!notificacion.Leida)
+                    {
+                        <form asp-action="MarcarLeida" method="post">
+                            <input type="hidden" name="id" value="@notificacion.Id" />
+                            <input type="hidden" name="soloSinLeer" value="@(Model.SoloSinLeer ? "true" : "false")" />
+                            <input type="hidden" name="pagina" value="@Model.Notificaciones.Pagina" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Marcar como leída</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted small">Leída</span>
+                    }
+
+                    <form asp-action="Descartar" method="post"
+                          onsubmit="return confirm('¿Descartar esta notificación? Dejará de aparecer en tu bandeja.');">
                         <input type="hidden" name="id" value="@notificacion.Id" />
                         <input type="hidden" name="soloSinLeer" value="@(Model.SoloSinLeer ? "true" : "false")" />
                         <input type="hidden" name="pagina" value="@Model.Notificaciones.Pagina" />
-                        <button type="submit" class="btn btn-sm btn-outline-primary">Marcar como leída</button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Descartar esta notificación">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i> Descartar
+                        </button>
                     </form>
-                }
-                else
-                {
-                    <span class="notificacion-accion text-muted small">Leída</span>
-                }
+                </div>
             </li>
         }
     </ul>

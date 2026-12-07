@@ -39,7 +39,8 @@ public class HabitacionService(AppDbContext db, IAuditService auditoria) : IHabi
             .Select(h => new HabitacionResumen(
                 h.Id,
                 h.Codigo,
-                h.Tipo,
+                h.TipoHabitacionId,
+                h.Tipo.Nombre,
                 h.Activa,
                 h.Camas.Count(),
                 h.Camas.Count(c => c.Activa && h.Activa)))
@@ -51,7 +52,7 @@ public class HabitacionService(AppDbContext db, IAuditService auditoria) : IHabi
         var habitacion = await db.Habitaciones
             .AsNoTracking()
             .Where(h => h.Id == id)
-            .Select(h => new { h.Id, h.Codigo, h.Tipo, h.Activa })
+            .Select(h => new { h.Id, h.Codigo, h.TipoHabitacionId, TipoNombre = h.Tipo.Nombre, h.Activa })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (habitacion is null)
@@ -66,14 +67,16 @@ public class HabitacionService(AppDbContext db, IAuditService auditoria) : IHabi
             .Select(c => new CamaDeHabitacion(c.Id, c.Codigo, c.Activa, c.Hospitalizaciones.Any(x => x.FechaEgreso == null)))
             .ToListAsync(cancellationToken);
 
-        return new DetalleDeHabitacion(habitacion.Id, habitacion.Codigo, habitacion.Tipo, habitacion.Activa, camas);
+        return new DetalleDeHabitacion(
+            habitacion.Id, habitacion.Codigo, habitacion.TipoHabitacionId, habitacion.TipoNombre, habitacion.Activa, camas);
     }
 
     public async Task<Resultado> CrearAsync(DatosHabitacion datos, CancellationToken cancellationToken = default)
     {
         var codigo = Texto.Normalizar(datos.Codigo);
 
-        var error = ValidarHabitacion(codigo, datos.Tipo);
+        var error = ValidarCodigo(codigo, "habitación", HabitacionConfiguration.LongitudMaximaCodigo)
+            ?? await ValidarTipoAsync(datos.TipoHabitacionId, tipoActualId: null, cancellationToken);
         if (error is not null)
         {
             return Resultado.Falla(error);
@@ -84,7 +87,7 @@ public class HabitacionService(AppDbContext db, IAuditService auditoria) : IHabi
             return Resultado.Falla(MensajeHabitacionDuplicada);
         }
 
-        db.Habitaciones.Add(new Habitacion { Codigo = codigo, Tipo = datos.Tipo });
+        db.Habitaciones.Add(new Habitacion { Codigo = codigo, TipoHabitacionId = datos.TipoHabitacionId });
         return await GuardarAsync(MensajeHabitacionDuplicada, cancellationToken);
     }
 
@@ -98,7 +101,8 @@ public class HabitacionService(AppDbContext db, IAuditService auditoria) : IHabi
 
         var codigo = Texto.Normalizar(datos.Codigo);
 
-        var error = ValidarHabitacion(codigo, datos.Tipo);
+        var error = ValidarCodigo(codigo, "habitación", HabitacionConfiguration.LongitudMaximaCodigo)
+            ?? await ValidarTipoAsync(datos.TipoHabitacionId, habitacion.TipoHabitacionId, cancellationToken);
         if (error is not null)
         {
             return Resultado.Falla(error);
@@ -110,7 +114,7 @@ public class HabitacionService(AppDbContext db, IAuditService auditoria) : IHabi
         }
 
         habitacion.Codigo = codigo;
-        habitacion.Tipo = datos.Tipo;
+        habitacion.TipoHabitacionId = datos.TipoHabitacionId;
         return await GuardarAsync(MensajeHabitacionDuplicada, cancellationToken);
     }
 
@@ -273,15 +277,26 @@ public class HabitacionService(AppDbContext db, IAuditService auditoria) : IHabi
         }
     }
 
-    private static string? ValidarHabitacion(string codigo, TipoHabitacion tipo)
+    /// <summary>
+    /// El tipo debe existir y estar activo. Una habitación que ya tiene un tipo dado de baja puede conservarlo al editarse
+    /// (<paramref name="tipoActualId"/>), pero no se le puede asignar uno dado de baja.
+    /// </summary>
+    private async Task<string?> ValidarTipoAsync(int tipoId, int? tipoActualId, CancellationToken cancellationToken)
     {
-        var error = ValidarCodigo(codigo, "habitación", HabitacionConfiguration.LongitudMaximaCodigo);
-        if (error is not null)
+        var tipo = await db.TiposHabitacion
+            .AsNoTracking()
+            .Where(t => t.Id == tipoId)
+            .Select(t => new { t.Activo })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (tipo is null)
         {
-            return error;
+            return "Elige un tipo de habitación válido.";
         }
 
-        return Enum.IsDefined(tipo) ? null : "Elige un tipo de habitación válido.";
+        return !tipo.Activo && tipoId != tipoActualId
+            ? "Ese tipo de habitación está dado de baja. Elige otro, o actívalo primero en «Tipos de habitación»."
+            : null;
     }
 
     private static string? ValidarCodigo(string codigo, string sujeto, int maximo)

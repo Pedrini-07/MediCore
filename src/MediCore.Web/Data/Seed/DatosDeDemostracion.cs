@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MediCore.Web.Data.Seed;
 
 /// <summary>
-/// Datos ficticios para probar y mostrar el sistema sin capturar todo a mano: un usuario por rol, médicos con horario, pacientes,
+/// Datos ficticios para probar y mostrar el sistema sin capturar todo a mano: cuentas numeradas por rol (Enfermeria1, Medico1...), médicos con horario, pacientes,
 /// citas con sus consultas, habitaciones con hospitalizaciones y un inventario de farmacia con lotes en todos los estados.
 ///
 /// Reglas del cargador:
@@ -25,21 +25,37 @@ public static class DatosDeDemostracion
     /// <summary>Llaves de configuración: <c>Demostracion:Cargar</c> (true/false) y <c>Demostracion:Password</c>.</summary>
     public const string Seccion = "Demostracion";
 
-    private sealed record UsuarioDemo(string Clave, string Correo, string Nombre, string Rol, bool Activo = true);
+    /// <summary>
+    /// Marcador que se puede escribir dentro de <c>Demostracion:Password</c> para que cada cuenta tenga su propia contraseña:
+    /// se reemplaza por el nombre de la cuenta. Con <c>{usuario}03</c>, Enfermeria1 entra con Enfermeria103 y Medico2 con Medico203.
+    /// Sin el marcador, todas las cuentas comparten la misma contraseña (T-48).
+    /// </summary>
+    public const string MarcadorDeUsuario = "{usuario}";
 
-    // La contraseña de todos viene de la configuración, nunca del código (igual que la del administrador, T-09).
+    private const string Dominio = "medicore.com";
+
+    /// <param name="Clave">Nombre interno que usan los demás cargadores para encontrar a la persona (no es el que se escribe al iniciar sesión).</param>
+    /// <param name="Usuario">Parte del correo antes de la arroba: Recepcion1, Medico1, Enfermeria2...</param>
+    private sealed record UsuarioDemo(string Clave, string Usuario, string Nombre, string Rol, bool Activo = true)
+    {
+        public string Correo => $"{Usuario}@{Dominio}";
+    }
+
+    // Las contraseñas vienen de la configuración, nunca del código (igual que la del administrador, T-09).
+    // El primer administrador (Admin1) no sale de aquí: lo crea el arranque normal con Seed:AdminEmail y Seed:AdminPassword.
     private static readonly UsuarioDemo[] Usuarios =
     [
-        new("recepcion", "recepcion@medicore.local", "Laura Mendoza Ríos", Roles.Recepcion),
-        new("recepcion-baja", "recepcion.baja@medicore.local", "Jorge Pineda Salas", Roles.Recepcion, Activo: false),
-        new("salazar", "dra.salazar@medicore.local", "Dra. Valeria Salazar Núñez", Roles.Medico),
-        new("quintero", "dr.quintero@medicore.local", "Dr. Andrés Quintero Paredes", Roles.Medico),
-        new("ortega", "dra.ortega@medicore.local", "Dra. Mariana Ortega Lugo", Roles.Medico),
-        new("beltran", "dr.beltran@medicore.local", "Dr. Ricardo Beltrán Cota", Roles.Medico),
-        new("enfermeria1", "enfermeria1@medicore.local", "Marcos Villaseñor Duarte", Roles.Enfermeria),
-        new("enfermeria2", "enfermeria2@medicore.local", "Daniela Cruz Espinoza", Roles.Enfermeria),
-        new("farmacia", "farmacia@medicore.local", "Rosa Medina Acosta", Roles.Farmacia),
-        new("direccion", "direccion@medicore.local", "Dr. Alberto Fuentes Garza", Roles.Direccion),
+        new("recepcion", "Recepcion1", "Laura Mendoza Ríos", Roles.Recepcion),
+        new("recepcion-baja", "Recepcion2", "Jorge Pineda Salas", Roles.Recepcion, Activo: false),
+        new("salazar", "Medico1", "Dra. Valeria Salazar Núñez", Roles.Medico),
+        new("quintero", "Medico2", "Dr. Andrés Quintero Paredes", Roles.Medico),
+        new("ortega", "Medico3", "Dra. Mariana Ortega Lugo", Roles.Medico),
+        new("beltran", "Medico4", "Dr. Ricardo Beltrán Cota", Roles.Medico),
+        new("enfermeria1", "Enfermeria1", "Marcos Villaseñor Duarte", Roles.Enfermeria),
+        new("enfermeria2", "Enfermeria2", "Daniela Cruz Espinoza", Roles.Enfermeria),
+        new("farmacia", "Farmacia1", "Rosa Medina Acosta", Roles.Farmacia),
+        new("direccion", "Direccion1", "Dr. Alberto Fuentes Garza", Roles.Direccion),
+        new("admin2", "Admin2", "Sofía Herrera Montes", Roles.Administrador),
     ];
 
     public static async Task<ResumenDeDemostracion> CargarAsync(
@@ -49,7 +65,8 @@ public static class DatosDeDemostracion
         {
             throw new InvalidOperationException(
                 "Falta la contraseña de los usuarios de demostración. Configúrala en 'Demostracion:Password' " +
-                "(mínimo 8 caracteres con mayúscula, minúscula y número).");
+                "(mínimo 8 caracteres con mayúscula, minúscula y número). Si escribes {usuario} dentro, cada cuenta tendrá la suya: " +
+                "con '{usuario}03', Enfermeria1 entra con Enfermeria103.");
         }
 
         var db = servicios.GetRequiredService<AppDbContext>();
@@ -105,13 +122,14 @@ public static class DatosDeDemostracion
                     Activo = demo.Activo,
                 };
 
-                var creacion = await userManager.CreateAsync(usuario, contrasena);
+                var creacion = await userManager.CreateAsync(
+                    usuario, contrasena.Replace(MarcadorDeUsuario, demo.Usuario, StringComparison.Ordinal));
                 if (!creacion.Succeeded)
                 {
                     throw new InvalidOperationException(
                         $"No se pudo crear el usuario de demostración {demo.Correo}: {Describir(creacion)}. " +
-                        "Si el motivo es la contraseña, revisa que 'Demostracion:Password' tenga mínimo 8 caracteres con mayúscula, " +
-                        "minúscula y número.");
+                        "Si el motivo es la contraseña, revisa que 'Demostracion:Password' (ya con {usuario} reemplazado por el nombre de la cuenta) " +
+                        "tenga mínimo 8 caracteres con mayúscula, minúscula y número.");
                 }
 
                 var asignacion = await userManager.AddToRoleAsync(usuario, demo.Rol);

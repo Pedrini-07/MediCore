@@ -21,6 +21,13 @@ public class Notificacion
     public bool Leida { get; set; }
 
     /// <summary>
+    /// "Descartar" (baja lógica, T-49): la persona quitó la notificación de su bandeja. La fila NO se borra: así la deduplicación (RN-06) y
+    /// el aviso diario de inventario siguen sabiendo que ya se avisó, y el mismo aviso no vuelve a aparecer. Una notificación descartada no
+    /// se lista, no cuenta como "sin leer" y ya no se puede marcar como leída.
+    /// </summary>
+    public bool Descartada { get; set; }
+
+    /// <summary>
     /// Evita duplicados (RN-06): no pueden existir dos notificaciones SIN LEER con la misma clave para el mismo usuario.
     /// Ejemplo: "STOCK_MINIMO:15" para el medicamento 15. Es nula si la notificación no necesita deduplicarse.
     /// </summary>

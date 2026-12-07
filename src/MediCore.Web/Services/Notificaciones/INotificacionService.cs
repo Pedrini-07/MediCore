@@ -23,11 +23,11 @@ public interface INotificacionService
         string? entidadId = null,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Cuántas notificaciones sin leer tiene el usuario (para el contador del menú).</summary>
+    /// <summary>Cuántas notificaciones sin leer tiene el usuario (para el contador del menú). Las descartadas no cuentan.</summary>
     Task<int> ContarSinLeerAsync(string usuarioId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// La bandeja del usuario, de la más reciente a la más antigua (RF-30). Solo trae las SUYAS.
+    /// La bandeja del usuario, de la más reciente a la más antigua (RF-30). Solo trae las SUYAS y no las que ya descartó.
     /// Con <paramref name="soloSinLeer"/> se omiten las que ya marcó como leídas.
     /// </summary>
     Task<Paginado<NotificacionResumen>> ListarAsync(
@@ -39,6 +39,13 @@ public interface INotificacionService
     /// </summary>
     Task<Resultado> MarcarLeidaAsync(long notificacionId, string usuarioId, CancellationToken cancellationToken = default);
 
-    /// <summary>Marca como leídas todas las notificaciones pendientes del usuario y dice cuántas eran.</summary>
+    /// <summary>Marca como leídas todas las notificaciones pendientes del usuario (sin contar las descartadas) y dice cuántas eran.</summary>
     Task<int> MarcarTodasLeidasAsync(string usuarioId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Descarta (baja lógica) una notificación: desaparece de la bandeja del usuario, pero la fila se conserva (ver
+    /// <c>Notificacion.Descartada</c>). Solo funciona con las del propio usuario: pedir la de otra persona responde igual que si no
+    /// existiera. Descartar una que ya estaba descartada responde que no existe, porque para el usuario ya no está.
+    /// </summary>
+    Task<Resultado> DescartarAsync(long notificacionId, string usuarioId, CancellationToken cancellationToken = default);
 }

@@ -13,13 +13,16 @@ public class HabitacionConfiguration : IEntityTypeConfiguration<Habitacion>
         builder.ToTable("Habitaciones", tabla =>
         {
             tabla.HasCheckConstraint("CK_Habitaciones_Codigo_NoVacio", "LEN([Codigo]) > 0");
-            tabla.HasCheckConstraint("CK_Habitaciones_Tipo", "[Tipo] IN ('General', 'Individual', 'CuidadosIntensivos')");
         });
 
         builder.Property(h => h.Codigo).IsRequired().HasMaxLength(LongitudMaximaCodigo);
 
-        // Texto en vez de número: "Individual" se entiende al leer la tabla; 2 no.
-        builder.Property(h => h.Tipo).HasConversion<string>().HasMaxLength(30);
+        // El tipo es una tabla aparte (TiposHabitacion), no un texto repetido en cada fila (decisión T-49). Restrict: un tipo con
+        // habitaciones no se puede borrar de la base de datos; en la aplicación solo se da de baja.
+        builder.HasOne(h => h.Tipo)
+            .WithMany(t => t.Habitaciones)
+            .HasForeignKey(h => h.TipoHabitacionId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Segunda línea de defensa: aunque falle la revisión del servicio, la base de datos no admite dos habitaciones con el
         // mismo código. SQL Server compara sin distinguir mayúsculas de minúsculas.

@@ -47,7 +47,7 @@ Para comprobar que tu respaldo sirve **sin tocar la base real**: en `restaurar-b
 
 ### En otra computadora (si falla la de la exposición)
 
-Es el caso para el que sirve todo esto. En la computadora nueva:
+Es el caso para el que sirve todo esto. Hay una guía completa, con lista de verificación y problemas comunes, en [`instalacion-en-otra-laptop.md`](instalacion-en-otra-laptop.md). En resumen, en la computadora nueva:
 
 1. Instala lo de la tabla "Requisitos" del README (SDK de .NET, SQL Server, Git) y ejecuta `dotnet dev-certs https --trust`.
 2. Clona el repositorio y ejecuta `dotnet build` desde su carpeta raíz.

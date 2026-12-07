@@ -21,6 +21,8 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
 
     private static HabitacionService Servicio(AppDbContext contexto) => new(contexto, new AuditService(contexto, Reloj));
 
+    private Task<int> TipoIdAsync(string nombre) => TiposDePrueba.IdAsync(db, nombre);
+
     /// <summary>Un servicio de auditoría que siempre falla, para comprobar que entonces no queda nada a medias (RNF-05).</summary>
     private sealed class AuditoriaQueFalla : IAuditService
     {
@@ -45,10 +47,13 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
         return null;
     }
 
-    private async Task<Resultado> CrearAsync(string codigo, TipoHabitacion tipo = TipoHabitacion.General)
+    private async Task<Resultado> CrearAsync(string codigo, string tipo = TiposDePrueba.General) =>
+        await CrearConTipoIdAsync(codigo, await TipoIdAsync(tipo));
+
+    private async Task<Resultado> CrearConTipoIdAsync(string codigo, int tipoId)
     {
         await using var contexto = db.CrearContexto();
-        return await Servicio(contexto).CrearAsync(new DatosHabitacion(codigo, tipo));
+        return await Servicio(contexto).CrearAsync(new DatosHabitacion(codigo, tipoId));
     }
 
     private async Task<Resultado> AgregarCamaAsync(int habitacionId, string codigo)
@@ -94,12 +99,12 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
     {
         var marca = HospitalizacionesDePrueba.CodigoUnico();
 
-        var resultado = await CrearAsync($"  {marca}   UCI  ", TipoHabitacion.CuidadosIntensivos);
+        var resultado = await CrearAsync($"  {marca}   UCI  ", TiposDePrueba.CuidadosIntensivos);
 
         Assert.True(resultado.Exito, resultado.Error);
         var habitacion = await HabitacionAsync($"{marca} UCI");
         Assert.NotNull(habitacion);
-        Assert.Equal(TipoHabitacion.CuidadosIntensivos, habitacion.Tipo);
+        Assert.Equal(await TipoIdAsync(TiposDePrueba.CuidadosIntensivos), habitacion.TipoHabitacionId);
         Assert.True(habitacion.Activa);
         Assert.Empty(habitacion.Camas);
     }
@@ -150,7 +155,7 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
     {
         var codigo = HospitalizacionesDePrueba.CodigoUnico();
 
-        var resultado = await CrearAsync(codigo, (TipoHabitacion)99);
+        var resultado = await CrearConTipoIdAsync(codigo, int.MaxValue);
 
         Assert.False(resultado.Exito);
         Assert.Contains("tipo de habitación válido", resultado.Error);
@@ -158,16 +163,18 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
     }
 
     [Fact]
-    public async Task El_tipo_se_guarda_como_texto_legible()
+    public async Task El_tipo_se_guarda_como_llave_foranea_y_se_lee_con_su_nombre()
     {
-        var habitacion = await HospitalizacionesDePrueba.CrearHabitacionAsync(db, tipo: TipoHabitacion.CuidadosIntensivos);
+        var habitacion = await HospitalizacionesDePrueba.CrearHabitacionAsync(db, tipo: TiposDePrueba.CuidadosIntensivos);
 
         await using var contexto = db.CrearContexto();
-        var guardado = await contexto.Database
-            .SqlQuery<string>($"SELECT [Tipo] AS [Value] FROM [Habitaciones] WHERE [Id] = {habitacion.Id}")
+        var nombre = await contexto.Database
+            .SqlQuery<string>($@"SELECT t.[Nombre] AS [Value] FROM [Habitaciones] AS h
+                                 INNER JOIN [TiposHabitacion] AS t ON t.[Id] = h.[TipoHabitacionId]
+                                 WHERE h.[Id] = {habitacion.Id}")
             .SingleAsync();
 
-        Assert.Equal("CuidadosIntensivos", guardado);
+        Assert.Equal("Cuidados intensivos", nombre);
     }
 
     [Fact]
@@ -184,17 +191,18 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
     }
 
     [Fact]
-    public async Task La_base_de_datos_rechaza_un_tipo_desconocido_y_un_codigo_vacio()
+    public async Task La_base_de_datos_rechaza_un_tipo_que_no_existe_y_un_codigo_vacio()
     {
         await using var contexto = db.CrearContexto();
         var codigo = HospitalizacionesDePrueba.CodigoUnico();
+        var general = await TipoIdAsync(TiposDePrueba.General);
 
         var tipoInvalido = await Record.ExceptionAsync(() => contexto.Database.ExecuteSqlInterpolatedAsync(
-            $"INSERT INTO [Habitaciones] ([Codigo], [Tipo], [Activa]) VALUES ({codigo}, {"Suite"}, 1)"));
-        Assert.Contains("CK_Habitaciones_Tipo", ErrorDeSql(tipoInvalido)?.Message);
+            $"INSERT INTO [Habitaciones] ([Codigo], [TipoHabitacionId], [Activa]) VALUES ({codigo}, {int.MaxValue}, 1)"));
+        Assert.Contains("FK_Habitaciones_TiposHabitacion_TipoHabitacionId", ErrorDeSql(tipoInvalido)?.Message);
 
         var sinCodigo = await Record.ExceptionAsync(() => contexto.Database.ExecuteSqlInterpolatedAsync(
-            $"INSERT INTO [Habitaciones] ([Codigo], [Tipo], [Activa]) VALUES ({"   "}, {"General"}, 1)"));
+            $"INSERT INTO [Habitaciones] ([Codigo], [TipoHabitacionId], [Activa]) VALUES ({"   "}, {general}, 1)"));
         Assert.Contains("CK_Habitaciones_Codigo_NoVacio", ErrorDeSql(sinCodigo)?.Message);
     }
 
@@ -203,18 +211,19 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
     [Fact]
     public async Task Actualizar_cambia_el_codigo_y_el_tipo()
     {
-        var habitacion = await HospitalizacionesDePrueba.CrearHabitacionAsync(db, tipo: TipoHabitacion.General);
+        var habitacion = await HospitalizacionesDePrueba.CrearHabitacionAsync(db, tipo: TiposDePrueba.General);
         var nuevo = HospitalizacionesDePrueba.CodigoUnico();
+        var individual = await TipoIdAsync(TiposDePrueba.Individual);
 
         await using (var contexto = db.CrearContexto())
         {
-            var resultado = await Servicio(contexto).ActualizarAsync(habitacion.Id, new DatosHabitacion($" {nuevo} ", TipoHabitacion.Individual));
+            var resultado = await Servicio(contexto).ActualizarAsync(habitacion.Id, new DatosHabitacion($" {nuevo} ", individual));
             Assert.True(resultado.Exito, resultado.Error);
         }
 
         var guardada = await HabitacionPorIdAsync(habitacion.Id);
         Assert.Equal(nuevo, guardada.Codigo);
-        Assert.Equal(TipoHabitacion.Individual, guardada.Tipo);
+        Assert.Equal(individual, guardada.TipoHabitacionId);
     }
 
     [Fact]
@@ -223,9 +232,10 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
         var una = await HospitalizacionesDePrueba.CrearHabitacionAsync(db);
         var otra = await HospitalizacionesDePrueba.CrearHabitacionAsync(db);
 
+        var individual = await TipoIdAsync(TiposDePrueba.Individual);
         await using var contexto = db.CrearContexto();
-        var propio = await Servicio(contexto).ActualizarAsync(una.Id, new DatosHabitacion(una.Codigo, TipoHabitacion.Individual));
-        var ajeno = await Servicio(contexto).ActualizarAsync(una.Id, new DatosHabitacion(otra.Codigo, TipoHabitacion.Individual));
+        var propio = await Servicio(contexto).ActualizarAsync(una.Id, new DatosHabitacion(una.Codigo, individual));
+        var ajeno = await Servicio(contexto).ActualizarAsync(una.Id, new DatosHabitacion(otra.Codigo, individual));
 
         Assert.True(propio.Exito, propio.Error);
         Assert.False(ajeno.Exito);
@@ -238,7 +248,8 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
     {
         await using var contexto = db.CrearContexto();
 
-        var resultado = await Servicio(contexto).ActualizarAsync(int.MaxValue, new DatosHabitacion("X1", TipoHabitacion.General));
+        var general = await TipoIdAsync(TiposDePrueba.General);
+        var resultado = await Servicio(contexto).ActualizarAsync(int.MaxValue, new DatosHabitacion("X1", general));
 
         Assert.Equal("La habitación no existe.", resultado.Error);
     }
@@ -592,7 +603,7 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
     public async Task ObtenerAsync_devuelve_las_camas_ordenadas_con_su_estado()
     {
         var habitacion = await HospitalizacionesDePrueba.CrearHabitacionAsync(
-            db, tipo: TipoHabitacion.Individual, camas: new[] { "C", "A", "B" });
+            db, tipo: TiposDePrueba.Individual, camas: new[] { "C", "A", "B" });
         var (c, a) = (habitacion.Camas[0], habitacion.Camas[1]);
         await HospitalizarAsync(a.Id);
 
@@ -625,7 +636,7 @@ public class HabitacionServiceTests(TestDatabase db) : IClassFixture<TestDatabas
         var marca = HospitalizacionesDePrueba.CodigoUnico();
         var actor = await CitasDePrueba.CrearActorAsync(db);
         var segunda = await HospitalizacionesDePrueba.CrearHabitacionAsync(db, $"{marca}-B", camas: new[] { "A", "B", "C" });
-        await HospitalizacionesDePrueba.CrearHabitacionAsync(db, $"{marca}-A", tipo: TipoHabitacion.Individual, camas: Array.Empty<string>());
+        await HospitalizacionesDePrueba.CrearHabitacionAsync(db, $"{marca}-A", tipo: TiposDePrueba.Individual, camas: Array.Empty<string>());
         await HospitalizacionesDePrueba.CrearHabitacionAsync(db, $"{marca}-Z", activa: false, camas: new[] { "A", "B" });
 
         await using var contexto = db.CrearContexto();

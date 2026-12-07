@@ -63,15 +63,15 @@ public class NotificacionService(AppDbContext db, TimeProvider reloj) : INotific
     }
 
     public Task<int> ContarSinLeerAsync(string usuarioId, CancellationToken cancellationToken = default) =>
-        db.Notificaciones.CountAsync(n => n.UsuarioDestinoId == usuarioId && !n.Leida, cancellationToken);
+        db.Notificaciones.CountAsync(n => n.UsuarioDestinoId == usuarioId && !n.Leida && !n.Descartada, cancellationToken);
 
     public async Task<Paginado<NotificacionResumen>> ListarAsync(
         string usuarioId, bool soloSinLeer, int pagina, CancellationToken cancellationToken = default)
     {
-        // Siempre se filtra por el destinatario: nadie puede ver la bandeja de otra persona.
+        // Siempre se filtra por el destinatario: nadie puede ver la bandeja de otra persona. Las descartadas ya no se muestran.
         var consulta = db.Notificaciones
             .AsNoTracking()
-            .Where(n => n.UsuarioDestinoId == usuarioId);
+            .Where(n => n.UsuarioDestinoId == usuarioId && !n.Descartada);
 
         if (soloSinLeer)
         {
@@ -90,7 +90,7 @@ public class NotificacionService(AppDbContext db, TimeProvider reloj) : INotific
     {
         // Se busca por Id Y por destinatario: una persona no puede tocar las notificaciones de otra aunque conozca su número.
         var notificacion = await db.Notificaciones
-            .FirstOrDefaultAsync(n => n.Id == notificacionId && n.UsuarioDestinoId == usuarioId, cancellationToken);
+            .FirstOrDefaultAsync(n => n.Id == notificacionId && n.UsuarioDestinoId == usuarioId && !n.Descartada, cancellationToken);
 
         if (notificacion is null)
         {
@@ -108,6 +108,24 @@ public class NotificacionService(AppDbContext db, TimeProvider reloj) : INotific
 
     public Task<int> MarcarTodasLeidasAsync(string usuarioId, CancellationToken cancellationToken = default) =>
         db.Notificaciones
-            .Where(n => n.UsuarioDestinoId == usuarioId && !n.Leida)
+            .Where(n => n.UsuarioDestinoId == usuarioId && !n.Leida && !n.Descartada)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.Leida, true), cancellationToken);
+
+    public async Task<Resultado> DescartarAsync(long notificacionId, string usuarioId, CancellationToken cancellationToken = default)
+    {
+        // Igual que al marcar como leída: se busca por Id Y por destinatario, así nadie descarta las de otra persona.
+        var notificacion = await db.Notificaciones
+            .FirstOrDefaultAsync(n => n.Id == notificacionId && n.UsuarioDestinoId == usuarioId && !n.Descartada, cancellationToken);
+
+        if (notificacion is null)
+        {
+            return Resultado.Falla("La notificación no existe.");
+        }
+
+        // Baja lógica: la fila se queda (la deduplicación RN-06 y los avisos de inventario dependen de recordarla).
+        notificacion.Descartada = true;
+        await db.SaveChangesAsync(cancellationToken);
+
+        return Resultado.Ok();
+    }
 }

@@ -232,4 +232,88 @@ public class NotificacionesBandejaTests(TestDatabase db) : IClassFixture<TestDat
 
         Assert.True(await CrearAsync(ana, "stock bajo de nuevo", clave: "STOCK_MINIMO:77"));
     }
+
+    // ---------- Descartar (baja lógica, T-49) ----------
+
+    [Fact]
+    public async Task Descartar_saca_la_notificacion_de_la_bandeja_y_del_contador_pero_conserva_la_fila()
+    {
+        var ana = await CrearUsuarioAsync();
+        await CrearAsync(ana, "se queda", minutos: 0);
+        await CrearAsync(ana, "se descarta", minutos: 10);
+        var idDescartada = await IdDeAsync(ana, "se descarta");
+
+        var resultado = await ConServicioAsync(s => s.DescartarAsync(idDescartada, ana));
+
+        Assert.True(resultado.Exito, resultado.Error);
+        var bandeja = await ConServicioAsync(s => s.ListarAsync(ana, soloSinLeer: false, pagina: 1));
+        Assert.Equal(new[] { "se queda" }, bandeja.Elementos.Select(n => n.Mensaje).ToArray());
+        Assert.Equal(1, bandeja.Total);
+        Assert.Equal(1, await ConServicioAsync(s => s.ContarSinLeerAsync(ana)));
+
+        // Baja lógica: la fila sigue en la tabla, marcada como descartada.
+        await using var contexto = db.CrearContexto();
+        var fila = await contexto.Notificaciones.AsNoTracking().SingleAsync(n => n.Id == idDescartada);
+        Assert.True(fila.Descartada);
+    }
+
+    [Fact]
+    public async Task Descartar_la_de_otra_persona_responde_como_si_no_existiera_y_no_la_toca()
+    {
+        var ana = await CrearUsuarioAsync();
+        var beto = await CrearUsuarioAsync();
+        await CrearAsync(ana, "privada de Ana");
+        var idDeAna = await IdDeAsync(ana, "privada de Ana");
+
+        var resultado = await ConServicioAsync(s => s.DescartarAsync(idDeAna, beto));
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("no existe", resultado.Error);
+        Assert.Equal(1, (await ConServicioAsync(s => s.ListarAsync(ana, false, 1))).Total);
+    }
+
+    [Fact]
+    public async Task Descartar_una_que_no_existe_o_ya_estaba_descartada_falla()
+    {
+        var ana = await CrearUsuarioAsync();
+        await CrearAsync(ana, "una");
+        var id = await IdDeAsync(ana, "una");
+        Assert.True((await ConServicioAsync(s => s.DescartarAsync(id, ana))).Exito);
+
+        var repetida = await ConServicioAsync(s => s.DescartarAsync(id, ana));
+        var inexistente = await ConServicioAsync(s => s.DescartarAsync(long.MaxValue, ana));
+
+        Assert.False(repetida.Exito);
+        Assert.False(inexistente.Exito);
+        Assert.Contains("no existe", repetida.Error);
+    }
+
+    [Fact]
+    public async Task Una_descartada_ya_no_se_puede_marcar_como_leida_y_no_cuenta_en_marcar_todas()
+    {
+        var ana = await CrearUsuarioAsync();
+        await CrearAsync(ana, "descartada");
+        await CrearAsync(ana, "pendiente");
+        var idDescartada = await IdDeAsync(ana, "descartada");
+        await ConServicioAsync(s => s.DescartarAsync(idDescartada, ana));
+
+        var alMarcarla = await ConServicioAsync(s => s.MarcarLeidaAsync(idDescartada, ana));
+        var marcadas = await ConServicioAsync(s => s.MarcarTodasLeidasAsync(ana));
+
+        Assert.False(alMarcarla.Exito);
+        Assert.Equal(1, marcadas); // solo "pendiente"
+    }
+
+    [Fact]
+    public async Task Una_notificacion_descartada_no_se_vuelve_a_crear_mientras_siga_sin_leer()
+    {
+        // La deduplicación (RN-06) sigue recordando el aviso: descartarlo no lo hace reaparecer.
+        var ana = await CrearUsuarioAsync();
+        Assert.True(await CrearAsync(ana, "stock bajo", clave: "STOCK_MINIMO:88"));
+        var id = await IdDeAsync(ana, "stock bajo");
+        await ConServicioAsync(s => s.DescartarAsync(id, ana));
+
+        Assert.False(await CrearAsync(ana, "stock bajo otra vez", clave: "STOCK_MINIMO:88"));
+        Assert.Equal(0, (await ConServicioAsync(s => s.ListarAsync(ana, false, 1))).Total);
+    }
 }

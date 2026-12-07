@@ -1,22 +1,19 @@
-using MediCore.Web.Domain.Entities;
 using MediCore.Web.Services.Comunes;
 
 namespace MediCore.Web.Services.Habitaciones;
 
-/// <summary>Una habitación en la lista. <see cref="CamasEnServicio"/> cuenta las camas activas de una habitación activa.</summary>
-public record HabitacionResumen(int Id, string Codigo, TipoHabitacion Tipo, bool Activa, int TotalCamas, int CamasEnServicio)
-{
-    public string TipoTexto => TiposDeHabitacion.Nombre(Tipo);
-}
+/// <summary>
+/// Una habitación en la lista. <see cref="TipoTexto"/> es el nombre de su tipo, tal como se lee en pantalla.
+/// <see cref="CamasEnServicio"/> cuenta las camas activas de una habitación activa.
+/// </summary>
+public record HabitacionResumen(int Id, string Codigo, int TipoHabitacionId, string TipoTexto, bool Activa, int TotalCamas, int CamasEnServicio);
 
 /// <summary>Una cama dentro del detalle de su habitación. <see cref="Activa"/> es la de la cama; <see cref="Ocupada"/>, si tiene un paciente hospitalizado.</summary>
 public record CamaDeHabitacion(int Id, string Codigo, bool Activa, bool Ocupada);
 
 /// <summary>Una habitación con todas sus camas, para la pantalla de administración.</summary>
-public record DetalleDeHabitacion(int Id, string Codigo, TipoHabitacion Tipo, bool Activa, IReadOnlyList<CamaDeHabitacion> Camas)
+public record DetalleDeHabitacion(int Id, string Codigo, int TipoHabitacionId, string TipoTexto, bool Activa, IReadOnlyList<CamaDeHabitacion> Camas)
 {
-    public string TipoTexto => TiposDeHabitacion.Nombre(Tipo);
-
     /// <summary>El estado de una de sus camas: una habitación dada de baja deja todas sus camas fuera de servicio.</summary>
     public EstadoDeCama EstadoDe(CamaDeHabitacion cama) => DescripcionDeCama.Estado(cama.Ocupada, Activa && cama.Activa);
 }
@@ -25,7 +22,7 @@ public record DetalleDeHabitacion(int Id, string Codigo, TipoHabitacion Tipo, bo
 public record CamaParaEditar(int Id, int HabitacionId, string HabitacionCodigo, string Codigo);
 
 /// <summary>Datos para crear o editar una habitación. El servicio los limpia y valida; no confía en el formulario.</summary>
-public record DatosHabitacion(string Codigo, TipoHabitacion Tipo);
+public record DatosHabitacion(string Codigo, int TipoHabitacionId);
 
 /// <summary>Administración de habitaciones y camas (RF-17). Solo el Administrador las modifica; las bajas se auditan (RF-34).</summary>
 public interface IHabitacionService
@@ -36,10 +33,13 @@ public interface IHabitacionService
 
     Task<DetalleDeHabitacion?> ObtenerAsync(int id, CancellationToken cancellationToken = default);
 
-    /// <summary>Crea una habitación activa, sin camas. El código no puede repetirse.</summary>
+    /// <summary>Crea una habitación activa, sin camas. El código no puede repetirse y el tipo debe existir y estar activo.</summary>
     Task<Resultado> CrearAsync(DatosHabitacion datos, CancellationToken cancellationToken = default);
 
-    /// <summary>Cambia el código y el tipo de una habitación (también si está de baja).</summary>
+    /// <summary>
+    /// Cambia el código y el tipo de una habitación (también si está de baja). Si el tipo no cambia, no importa que esté dado de baja;
+    /// si cambia, el nuevo debe estar activo.
+    /// </summary>
     Task<Resultado> ActualizarAsync(int id, DatosHabitacion datos, CancellationToken cancellationToken = default);
 
     /// <summary>

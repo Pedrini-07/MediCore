@@ -320,11 +320,14 @@ public class FlujosDeHospitalizacionTests(TestDatabase db) : IClassFixture<TestD
 
         var formulario = await admin.GetStringAsync("/Habitaciones/Crear");
         Assert.Contains("name=\"Codigo\"", formulario);
-        Assert.Contains("value=\"CuidadosIntensivos\"", formulario);
+        Assert.Contains("name=\"TipoHabitacionId\"", formulario);
+        Assert.Contains(">Cuidados intensivos</option>", formulario);
+        Assert.Contains("Administrar tipos", formulario); // el mini acceso al catálogo de tipos (T-49)
 
+        var individual = await TiposDePrueba.IdAsync(db, TiposDePrueba.Individual);
         var creacion = await FormulariosHttp.EnviarAsync(
             admin, "/Habitaciones/Crear", "/Habitaciones/Crear",
-            new Dictionary<string, string> { ["Codigo"] = codigo, ["Tipo"] = "Individual" });
+            new Dictionary<string, string> { ["Codigo"] = codigo, ["TipoHabitacionId"] = individual.ToString() });
 
         AssertRedireccion(creacion, $"/Habitaciones?busqueda={codigo}");
         var lista = await admin.GetStringAsync($"/Habitaciones?busqueda={codigo}");
@@ -380,17 +383,18 @@ public class FlujosDeHospitalizacionTests(TestDatabase db) : IClassFixture<TestD
         await using var fabrica = db.CrearFabrica();
         var (admin, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, Roles.Administrador);
         var existente = await HospitalizacionesDePrueba.CrearHabitacionAsync(fabrica.Services);
+        var general = (await TiposDePrueba.IdAsync(db, TiposDePrueba.General)).ToString();
 
         var sinCodigo = await FormulariosHttp.EnviarAsync(
             admin, "/Habitaciones/Crear", "/Habitaciones/Crear",
-            new Dictionary<string, string> { ["Codigo"] = string.Empty, ["Tipo"] = "General" });
+            new Dictionary<string, string> { ["Codigo"] = string.Empty, ["TipoHabitacionId"] = general });
 
         Assert.Equal(HttpStatusCode.OK, sinCodigo.StatusCode);
         Assert.Contains(Codificado("Ingresa el código de la habitación."), await sinCodigo.Content.ReadAsStringAsync());
 
         var repetida = await FormulariosHttp.EnviarAsync(
             admin, "/Habitaciones/Crear", "/Habitaciones/Crear",
-            new Dictionary<string, string> { ["Codigo"] = existente.Codigo.ToLowerInvariant(), ["Tipo"] = "General" });
+            new Dictionary<string, string> { ["Codigo"] = existente.Codigo.ToLowerInvariant(), ["TipoHabitacionId"] = general });
 
         Assert.Equal(HttpStatusCode.OK, repetida.StatusCode);
         var html = await repetida.Content.ReadAsStringAsync();
@@ -409,10 +413,16 @@ public class FlujosDeHospitalizacionTests(TestDatabase db) : IClassFixture<TestD
         var habitacion = await HospitalizacionesDePrueba.CrearHabitacionAsync(fabrica.Services);
         var rutaHabitacion = $"/Habitaciones/Editar/{habitacion.Id}";
         var nuevoCodigo = HospitalizacionesDePrueba.CodigoUnico();
+        var cuidadosIntensivos = await TiposDePrueba.IdAsync(db, TiposDePrueba.CuidadosIntensivos);
 
         var edicion = await FormulariosHttp.EnviarAsync(
             admin, rutaHabitacion, rutaHabitacion,
-            new Dictionary<string, string> { ["Id"] = habitacion.Id.ToString(), ["Codigo"] = nuevoCodigo, ["Tipo"] = "CuidadosIntensivos" });
+            new Dictionary<string, string>
+            {
+                ["Id"] = habitacion.Id.ToString(),
+                ["Codigo"] = nuevoCodigo,
+                ["TipoHabitacionId"] = cuidadosIntensivos.ToString(),
+            });
 
         AssertRedireccion(edicion, rutaHabitacion);
         var pantalla = await admin.GetStringAsync(rutaHabitacion);
@@ -556,7 +566,7 @@ public class FlujosDeHospitalizacionTests(TestDatabase db) : IClassFixture<TestD
         var codigo = HospitalizacionesDePrueba.CodigoUnico();
 
         var crear = await enfermeria.PostAsync(
-            "/Habitaciones/Crear", new FormUrlEncodedContent(new Dictionary<string, string> { ["Codigo"] = codigo, ["Tipo"] = "General" }));
+            "/Habitaciones/Crear", new FormUrlEncodedContent(new Dictionary<string, string> { ["Codigo"] = codigo, ["TipoHabitacionId"] = "1" }));
         var cambiarCama = await enfermeria.PostAsync($"/Habitaciones/CambiarEstadoCama/{habitacion.Cama.Id}", new FormUrlEncodedContent(Activa(false)));
         var cambiarHabitacion = await enfermeria.PostAsync($"/Habitaciones/CambiarEstado/{habitacion.Id}", new FormUrlEncodedContent(Activa(false)));
         var agregarCama = await enfermeria.PostAsync($"/Habitaciones/AgregarCama/{habitacion.Id}", new FormUrlEncodedContent(new Dictionary<string, string> { ["codigo"] = "X" }));

@@ -39,7 +39,7 @@ public class HospitalizacionService(AppDbContext db, IAuditService auditoria, Ti
                 c.Activa,
                 c.HabitacionId,
                 HabitacionCodigo = c.Habitacion.Codigo,
-                HabitacionTipo = c.Habitacion.Tipo,
+                HabitacionTipo = c.Habitacion.Tipo.Nombre,
                 HabitacionActiva = c.Habitacion.Activa,
             })
             .ToListAsync(cancellationToken);
@@ -107,7 +107,7 @@ public class HospitalizacionService(AppDbContext db, IAuditService auditoria, Ti
                 c.Id,
                 c.Codigo,
                 HabitacionCodigo = c.Habitacion.Codigo,
-                HabitacionTipo = c.Habitacion.Tipo,
+                HabitacionTipo = c.Habitacion.Tipo.Nombre,
                 EnServicio = c.Activa && c.Habitacion.Activa,
                 Ocupada = c.Hospitalizaciones.Any(h => h.FechaEgreso == null),
             })

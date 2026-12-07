@@ -280,21 +280,19 @@ namespace MediCore.Web.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("Tipo")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                    b.Property<int>("TipoHabitacionId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Codigo")
                         .IsUnique();
 
+                    b.HasIndex("TipoHabitacionId");
+
                     b.ToTable("Habitaciones", null, t =>
                         {
                             t.HasCheckConstraint("CK_Habitaciones_Codigo_NoVacio", "LEN([Codigo]) > 0");
-
-                            t.HasCheckConstraint("CK_Habitaciones_Tipo", "[Tipo] IN ('General', 'Individual', 'CuidadosIntensivos')");
                         });
                 });
 
@@ -543,6 +541,9 @@ namespace MediCore.Web.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("Descartada")
+                        .HasColumnType("bit");
+
                     b.Property<string>("EntidadId")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -671,6 +672,33 @@ namespace MediCore.Web.Data.Migrations
                     b.HasIndex("Entidad", "EntidadId");
 
                     b.ToTable("Auditoria", (string)null);
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.TipoHabitacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("TiposHabitacion", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TiposHabitacion_Nombre_NoVacio", "LEN([Nombre]) > 0");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -864,6 +892,17 @@ namespace MediCore.Web.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Consulta");
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.Habitacion", b =>
+                {
+                    b.HasOne("MediCore.Web.Domain.Entities.TipoHabitacion", "Tipo")
+                        .WithMany("Habitaciones")
+                        .HasForeignKey("TipoHabitacionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Tipo");
                 });
 
             modelBuilder.Entity("MediCore.Web.Domain.Entities.HorarioMedico", b =>
@@ -1063,6 +1102,11 @@ namespace MediCore.Web.Data.Migrations
                     b.Navigation("Especialidades");
 
                     b.Navigation("Horarios");
+                });
+
+            modelBuilder.Entity("MediCore.Web.Domain.Entities.TipoHabitacion", b =>
+                {
+                    b.Navigation("Habitaciones");
                 });
 #pragma warning restore 612, 618
         }
