@@ -92,15 +92,17 @@ Detalles y motivos en `docs/decisiones.md` (T-43 y T-48).
 ## Alertas de inventario
 
 La pantalla **Alertas** (Farmacia y Administrador) muestra los medicamentos con stock en el mínimo o por debajo y los lotes que caducan pronto.
-Además, un proceso en segundo plano revisa el inventario **al arrancar y cada 30 minutos** y deja un aviso en la bandeja de Farmacia y
-Administración, como máximo uno por situación y por día. Se ajusta en `appsettings.json`:
+Los avisos de la bandeja salen **al instante** cuando Farmacia registra un lote, registra un movimiento o cambia el stock mínimo (T-50). Además, un
+proceso en segundo plano revisa el inventario **al arrancar y cada 30 minutos**, para lo que pasa sin que nadie toque nada (por ejemplo, un lote que
+entra a la ventana de caducidad). En los dos casos el aviso llega a la bandeja de Farmacia y Administración, como máximo uno por situación y por día.
+Se ajusta en `appsettings.json`:
 
 ```
 "Inventario": { "DiasAvisoCaducidad": 30 },
 "Alertas": { "Habilitado": true, "IntervaloMinutos": 30 }
 ```
 
-Con `Habilitado: false` el proceso no corre (la pantalla sigue funcionando). Detalles y motivos en `docs/decisiones.md` (T-42 y T-44).
+Con `Habilitado: false` el proceso no corre (la pantalla y los avisos inmediatos siguen funcionando). Detalles y motivos en `docs/decisiones.md` (T-42, T-44 y T-50).
 
 ## Dashboard
 
@@ -179,3 +181,4 @@ tests/MediCore.Tests/  pruebas xUnit
 | 6. Dashboard: citas por estado (RF-31), ocupación de camas y existencias críticas con gráficas (RF-32, CU-11) | Terminada |
 | 7. Cierre y demo: datos de demostración (T-43), respaldo y restauración (T-46), guía de demostración, repaso contra el documento y cabeceras de seguridad (T-47) | En verificación |
 | 8. CRUD completo pedido por el profesor: tipos de habitación normalizados, roles personalizados y descarte de notificaciones (T-49) | En verificación |
+| 9. Avisos de inventario al instante, sin esperar al reloj ni reiniciar la aplicación (T-50) | En verificación |

@@ -15,7 +15,7 @@ Repaso final de la V1 contra *MediCore – Documento de análisis*: cada requisi
 | Reglas de negocio (8) | **todas** | — |
 | Objetivos específicos (7) | **todos** | — |
 
-Las pruebas automáticas son **685 métodos** (`[Fact]` y `[Theory]`) en 48 archivos, contra SQL Server real, incluidas pruebas de operaciones simultáneas (RNF-05).
+Las pruebas automáticas son **695 métodos** (`[Fact]` y `[Theory]`) en 50 archivos, contra SQL Server real, incluidas pruebas de operaciones simultáneas (RNF-05).
 
 Lo que queda **no es código**, es del documento: la sección 1.1 (validación del problema), el responsable de cada riesgo y la estructura de reportes que debe dar el profesor (sección 11 del documento; pendiente 6 de `decisiones.md`).
 
@@ -49,7 +49,7 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | RF-24 Movimientos: entrada, salida y ajuste por lote | A | ✅ | `InventarioService`, CHECK de signo por tipo | `InventarioServiceTests`, `FlujosDeInventarioTests` (19) |
 | RF-25 Existencias calculadas desde lotes y movimientos | A | ✅ | `LecturaDeExistencias` (nada guardado, T-38) | `ReglasDeInventarioTests` (16), `InventarioServiceTests` |
 | RF-26 No permitir salidas mayores a lo disponible | A | ✅ | Servicio con transacción serializable (T-40) | "Varias salidas pequeñas a la vez nunca retiran más de lo que hay" |
-| RF-27 Alertar stock mínimo y caducidad próxima | A | ✅ | `AlertaInventarioService`, pantalla `/Alertas` | `AlertaInventarioServiceTests` (24), `FlujosDeAlertasTests` |
+| RF-27 Alertar stock mínimo y caducidad próxima | A | ✅ | `AlertaInventarioService`, pantalla `/Alertas`; aviso al instante con `AvisadorDeInventario` (T-50) | `AlertaInventarioServiceTests` (24), `FlujosDeAlertasTests`, `AvisadorDeInventarioTests`, `FlujosDeAvisosInmediatosTests` |
 | RF-28 Excluir lotes vencidos del surtido | A | ✅ | `ReglasDeInventario.ElegirLoteParaSurtir` | `ReglasDeInventarioTests`, "El detalle sugiere solo el lote vigente que caduca primero" |
 | RF-29 Notificaciones sin duplicados innecesarios | M | ✅ | Clave por evento (RN-06); alertas con la fecha en la clave (T-44) | `NotificacionServiceTests`, `AlertaInventarioServiceTests`: "Revisar dos veces el mismo día no repite ningún aviso" |
 | RF-30 Ver y marcar notificaciones como leídas | M | ✅ | `NotificacionesController` (lista, solo sin leer, marcar una o todas, descartar, contador) | `NotificacionesBandejaTests`: cada persona ve solo las suyas y puede descartarlas (T-49) |
@@ -71,7 +71,7 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | RNF-06 Interfaz adaptable a móvil y computadora | 🟡 | Bootstrap; el menú se vuelve cajón en celular, el tablero de camas se dibuja como tarjetas y el dashboard se revisó a 390 px de ancho. **Salvedad:** las tablas de listado se desplazan de lado en pantallas angostas (deuda técnica, `decisiones.md` §7) |
 | RNF-07 Pantallas en menos de 3 segundos con los datos de demostración | 🟡 | **No está medido.** Las consultas son pequeñas e indexadas (el dashboard hace unas cinco), pero no hay medición. Está en la lista de verificación de `guia-de-demostracion.md` (F12 > Red) |
 | RNF-08 Reglas de negocio en servicios y convenciones | ✅ | Controladores delgados, `docs/convenciones.md`, `.editorconfig` |
-| RNF-09 Pruebas automatizadas con xUnit en reglas críticas | ✅ | 685 métodos de prueba contra SQL Server real (T-11) |
+| RNF-09 Pruebas automatizadas con xUnit en reglas críticas | ✅ | 695 métodos de prueba contra SQL Server real (T-11) |
 | RNF-10 Funciona sin internet y existe respaldo de la base de demostración | ✅ | Bootstrap, iconos, tipografía y Chart.js son archivos locales (`RecursosLocalesTests` lo comprueba). Respaldo y restauración: `scripts/respaldar-bd.sql`, `scripts/restaurar-bd.sql` y `guia-de-demostracion.md` (T-46). **Salvedad:** los scripts no se pudieron ejecutar contra un SQL Server al escribirlos; hay que hacer el ensayo de la guía una vez |
 | RNF-11 Trazabilidad | ✅ | Ver RF-34. Se escribe y se conserva; para **consultarla** desde la aplicación falta CU-12 |
 

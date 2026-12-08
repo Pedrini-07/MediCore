@@ -1,4 +1,5 @@
 using MediCore.Web.Authorization;
+using MediCore.Web.Services.Alertas;
 using MediCore.Web.Services.Inventario;
 using MediCore.Web.ViewModels.Inventario;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +11,7 @@ namespace MediCore.Web.Controllers;
 /// Catálogo de medicamentos y sus existencias (RF-22, RF-25). Farmacia lo gestiona; el Administrador solo consulta (sección 3 de decisiones.md).
 /// Cada acción declara su propio [Authorize] (ver EspecialidadesController).
 /// </summary>
-public class MedicamentosController(IMedicamentoService medicamentos) : Controller
+public class MedicamentosController(IMedicamentoService medicamentos, IAvisadorDeInventario avisador) : Controller
 {
     [HttpGet]
     [Authorize(Roles = GruposDeRoles.ConsultaInventario)]
@@ -95,6 +96,10 @@ public class MedicamentosController(IMedicamentoService medicamentos) : Controll
             ModelState.AddModelError(string.Empty, resultado.Error!);
             return View(modelo);
         }
+
+        // Subir el stock mínimo puede dejar al medicamento en alerta de inmediato: el aviso sale ahora, no en la siguiente revisión del reloj (T-50).
+        // Crear o reactivar un medicamento NO avisa a propósito: nace sin lotes y la siguiente acción esperada es registrarle el primero.
+        await avisador.RevisarAhoraAsync();
 
         TempData["Mensaje"] = "Medicamento actualizado.";
         return RedirectToAction(nameof(Detalle), new { id = modelo.Id });

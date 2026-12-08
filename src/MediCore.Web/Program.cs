@@ -117,6 +117,8 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 // La pantalla de alertas funciona en cualquier caso, porque usa el servicio directamente.
 builder.Services.Configure<AlertasOpciones>(builder.Configuration.GetSection(AlertasOpciones.Seccion));
 builder.Services.AddScoped<IAlertaInventarioService, AlertaInventarioService>();
+// Aviso inmediato (T-50): los controladores de Farmacia lo llaman justo después de cambiar el stock, para no esperar a la siguiente vuelta del reloj.
+builder.Services.AddScoped<IAvisadorDeInventario, AvisadorDeInventario>();
 var opcionesDeAlertas = builder.Configuration.GetSection(AlertasOpciones.Seccion).Get<AlertasOpciones>() ?? new AlertasOpciones();
 if (opcionesDeAlertas.Habilitado && !builder.Environment.IsEnvironment("Testing"))
 {

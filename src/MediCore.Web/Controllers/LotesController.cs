@@ -1,4 +1,5 @@
 using MediCore.Web.Authorization;
+using MediCore.Web.Services.Alertas;
 using MediCore.Web.Services.Inventario;
 using MediCore.Web.ViewModels.Inventario;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +11,7 @@ namespace MediCore.Web.Controllers;
 /// Alta de lotes y registro de movimientos de inventario (RF-23, RF-24; CU-09). Solo Farmacia: el Administrador consulta los lotes y su historial
 /// en el detalle del medicamento, pero no los modifica (sección 3 de decisiones.md).
 /// </summary>
-public class LotesController(IMedicamentoService medicamentos, IInventarioService inventario) : Controller
+public class LotesController(IMedicamentoService medicamentos, IInventarioService inventario, IAvisadorDeInventario avisador) : Controller
 {
     /// <summary>De regreso al detalle del medicamento, donde se ven sus lotes y el historial.</summary>
     private RedirectToActionResult VolverAlMedicamento(int medicamentoId) =>
@@ -63,6 +64,9 @@ public class LotesController(IMedicamentoService medicamentos, IInventarioServic
             ModelState.AddModelError(string.Empty, resultado.Error!);
             return View(modelo);
         }
+
+        // Un lote nuevo cambia el stock y puede caducar pronto: el aviso sale ahora, no en la siguiente revisión del reloj (T-50).
+        await avisador.RevisarAhoraAsync();
 
         TempData["Mensaje"] = "Lote registrado con su entrada inicial.";
         return VolverAlMedicamento(modelo.MedicamentoId);
@@ -117,6 +121,9 @@ public class LotesController(IMedicamentoService medicamentos, IInventarioServic
             ModelState.AddModelError(string.Empty, resultado.Error!);
             return View(modelo);
         }
+
+        // Una salida puede dejar el stock en el mínimo (o en cero): el aviso sale ahora, no en la siguiente revisión del reloj (T-50).
+        await avisador.RevisarAhoraAsync();
 
         TempData["Mensaje"] = operacion switch
         {

@@ -74,6 +74,19 @@ Cómo leerlo:
 - **Solo el médico de la cita** registra y ve sus diagnósticos (RN-07); se filtra por `Citas.MedicoId` dentro de la consulta SQL.
 - **Son parte del expediente:** no se editan ni se borran desde la aplicación, y la auditoría no copia su contenido (RNF-03).
 
+### ¿Y los lotes? `Diagnosticos` y `Lotes` no están relacionadas
+
+Pregunta que puede hacer el profesor: **en la V1 no hay ninguna relación entre `Diagnosticos` y `Lotes`**, ni directa ni a través de otras tablas del negocio. Son dos mundos separados; solo conviven en el Dashboard, que muestra los indicadores de citas y de existencias críticas uno al lado del otro, sin cruzarlos:
+
+| Mundo clínico | Mundo de farmacia |
+|---|---|
+| `Pacientes` → `Citas` → `Consultas` → `Diagnosticos` | `Medicamentos` → `Lotes` → `MovimientosInventario` |
+
+- **Lo único que tienen en común es la tabla de usuarios** (`AspNetUsers`): `Citas.CreadaPorId`, `Medicos.UsuarioId` y `MovimientosInventario.UsuarioId` apuntan a ella. Eso solo responde «quién hizo qué»; no conecta un diagnóstico con un lote.
+- **Un diagnóstico no dice qué medicamento se indicó**, y **una salida de inventario no dice a qué paciente, consulta ni diagnóstico se surtió**.
+- **Es a propósito.** El documento de análisis no pide esa relación (RF-14 y RF-15 son consultas y diagnósticos; RF-22 a RF-28 son medicamentos, lotes y existencias), y T-39 decidió que las salidas **no se ligan a pacientes**: mezclaría datos clínicos con el inventario (RNF-03) y el stock se controla por lote (RN-04), no por paciente.
+- **Si el profesor quisiera esa relación** haría falta una tabla nueva de recetas (qué medicamento se indica en una consulta) y, opcionalmente, que la salida del lote apunte a esa receta. Sería un cambio de alcance de la V1: no está construido y se consulta antes de hacerlo.
+
 ## Tablas
 
 | Tabla | Estado | Campos principales | Claves y restricciones |
