@@ -1,6 +1,6 @@
 # Cumplimiento del documento de análisis
 
-Repaso final de la V1 contra *MediCore – Documento de análisis*: cada requisito, caso de uso, regla de negocio y objetivo, con dónde está construido y qué prueba lo cuida. Última revisión: 30 de noviembre de 2026; actualizada el 5 de diciembre (T-49: tipos de habitación, roles y notificaciones).
+Repaso final de la V1 contra *MediCore – Documento de análisis*: cada requisito, caso de uso, regla de negocio y objetivo, con dónde está construido y qué prueba lo cuida. Última revisión: 30 de noviembre de 2026; actualizada el 8 de diciembre (T-51: diagnósticos editables y retirables) y el 5 de diciembre (T-49: tipos de habitación, roles y notificaciones).
 
 **Estados:** ✅ cumplido · 🟡 cumplido con una salvedad (se explica) · ⏳ pendiente · ➖ fuera de alcance (opcional del documento).
 
@@ -15,7 +15,7 @@ Repaso final de la V1 contra *MediCore – Documento de análisis*: cada requisi
 | Reglas de negocio (8) | **todas** | — |
 | Objetivos específicos (7) | **todos** | — |
 
-Las pruebas automáticas son **695 métodos** (`[Fact]` y `[Theory]`) en 50 archivos, contra SQL Server real, incluidas pruebas de operaciones simultáneas (RNF-05).
+Las pruebas automáticas son **740 métodos** (`[Fact]` y `[Theory]`) en 53 archivos, contra SQL Server real, incluidas pruebas de operaciones simultáneas (RNF-05).
 
 Lo que queda **no es código**, es del documento: la sección 1.1 (validación del problema), el responsable de cada riesgo y la estructura de reportes que debe dar el profesor (sección 11 del documento; pendiente 6 de `decisiones.md`).
 
@@ -37,7 +37,7 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | RF-12 Calendario por médico y día | A | ✅ | `CitasController`, `Agenda` | `FlujosDeCitasTests`, `CitaServiceTests` |
 | RF-13 Notificar cambios de una cita | M | ✅ | `NotificacionService` (aviso al médico en la misma transacción) | `CancelarYReprogramarCitasTests`, `NotificacionServiceTests` |
 | RF-14 Consulta ligada a una cita (máximo una) | A | ✅ | `ConsultaService`, índice único `UX_Consultas_CitaId` | `ConsultaServiceTests` (38); 5 intentos simultáneos dejan una sola consulta |
-| RF-15 Diagnósticos de prueba | M | ✅ | `ConsultaService` (1 a 10 por consulta) | `ConsultaServiceTests`, `FlujosDeConsultasTests` |
+| RF-15 Diagnósticos de prueba | M | ✅ | `ConsultaService` (1 a 10 activos por consulta; el médico los edita, agrega y retira desde la consulta, T-51) | `ConsultaServiceTests`, `FlujosDeConsultasTests`, `DiagnosticosDeConsultaTests`, `FlujosDeDiagnosticosTests`, `MigracionBajaDeDiagnosticosTests` |
 | RF-16 Notas y diagnósticos solo para personal médico autorizado | A | ✅ | El servicio filtra por el médico de la sesión (T-34) | `FlujosDeConsultasTests`: otro médico no puede abrir, enviar ni ver la consulta; `AccesoPorRolTests`: los demás roles no entran |
 | RF-17 Habitaciones y camas | A | ✅ | `HabitacionesController`, `HabitacionService`; catálogo de tipos normalizado con `TiposHabitacionController` y `TipoHabitacionService` (T-49) | `HabitacionServiceTests`, `TipoHabitacionServiceTests`, `MigracionTiposDeHabitacionTests` (la migración conserva los datos) |
 | RF-18 Ingreso en una cama libre | A | ✅ | `HospitalizacionService` | `HospitalizacionServiceTests` (29), `FlujosDeHospitalizacionTests` (18) |
@@ -56,7 +56,7 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | RF-31 Dashboard de citas por estado | A | ✅ | `DashboardService`, `/Dashboard` | `DashboardServiceTests`, `PeriodosDeCitasTests`, `FlujosDelDashboardTests` |
 | RF-32 Ocupación de camas y existencias críticas con gráficas | A | ✅ | Chart.js local (T-45) | `DatosDeGraficaTests`, `FlujosDelDashboardTests` |
 | **RF-33 Reportes administrativos con datos reales** | M | ⏳ | — | A la espera de la estructura del profesor (el documento le da prioridad). Ver "Pendientes" |
-| RF-34 Auditoría de acciones críticas | M | ✅ | `AuditService`: 30 acciones (sesión, usuarios, médicos, pacientes, citas, consultas, camas, ingresos, inventario, especialidades); campos usuario, acción, entidad, fecha y detalle | `AuditServiceTests`, y cada flujo comprueba su registro. La consulta clínica **no** guarda notas ni diagnósticos en la auditoría (RNF-03) |
+| RF-34 Auditoría de acciones críticas | M | ✅ | `AuditService`: 38 acciones (sesión, usuarios, roles, médicos, pacientes, citas, consultas y diagnósticos, habitaciones, camas, tipos de habitación, ingresos, inventario, especialidades); campos usuario, acción, entidad, fecha y detalle | `AuditServiceTests`, y cada flujo comprueba su registro. La consulta clínica **no** guarda notas ni diagnósticos en la auditoría (RNF-03) |
 | RF-35 (Opcional) Cobros ficticios | B | ➖ | — | Módulo de pagos fuera del alcance (documento, sección 3.2) |
 
 ## Requisitos no funcionales
@@ -64,14 +64,14 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | ID | Estado | Cómo se cumple |
 |---|---|---|
 | RNF-01 Contraseñas con hash seguro | ✅ | ASP.NET Core Identity. `SembradoIdentityTests`: la contraseña nunca se guarda en texto plano; política de 8 caracteres con mayúscula, minúscula y número |
-| RNF-02 Autorización en el servidor, por función | ✅ | Política de respaldo cerrada (T-06), roles por acción con prueba por reflexión (T-23), los servicios vuelven a filtrar por usuario (T-32, T-34). Las 35 acciones `[HttpPost]` llevan `[ValidateAntiForgeryToken]`. Además, cuatro cabeceras de seguridad HTTP en toda respuesta (T-47, `CabecerasDeSeguridadTests`); **sin** política de contenido (CSP), anotada como deuda |
+| RNF-02 Autorización en el servidor, por función | ✅ | Política de respaldo cerrada (T-06), roles por acción con prueba por reflexión (T-23), los servicios vuelven a filtrar por usuario (T-32, T-34). Las 45 acciones `[HttpPost]` llevan `[ValidateAntiForgeryToken]`. Además, cuatro cabeceras de seguridad HTTP en toda respuesta (T-47, `CabecerasDeSeguridadTests`); **sin** política de contenido (CSP), anotada como deuda |
 | RNF-03 Solo datos ficticios; sin datos clínicos innecesarios en reportes y avisos | ✅ | Los avisos y la auditoría dicen quién y cuándo, nunca notas ni diagnósticos (`ConsultaServiceTests` lo comprueba). Los datos de demostración son inventados |
 | RNF-04 Claves primarias, foráneas y restricciones | ✅ | 17 claves foráneas propias (más las de Identity), 12 índices únicos y 22 `CHECK` en la base; `modelo-datos.md` explica cada tabla y qué regla protege qué |
 | RNF-05 Transacciones en ingreso, egreso y salida de inventario | ✅ | Transacciones en 10 servicios (incluidos `HospitalizacionService` e `InventarioService`); pruebas con operaciones simultáneas exigen un solo ganador y que no quede nada a medias |
 | RNF-06 Interfaz adaptable a móvil y computadora | 🟡 | Bootstrap; el menú se vuelve cajón en celular, el tablero de camas se dibuja como tarjetas y el dashboard se revisó a 390 px de ancho. **Salvedad:** las tablas de listado se desplazan de lado en pantallas angostas (deuda técnica, `decisiones.md` §7) |
 | RNF-07 Pantallas en menos de 3 segundos con los datos de demostración | 🟡 | **No está medido.** Las consultas son pequeñas e indexadas (el dashboard hace unas cinco), pero no hay medición. Está en la lista de verificación de `guia-de-demostracion.md` (F12 > Red) |
 | RNF-08 Reglas de negocio en servicios y convenciones | ✅ | Controladores delgados, `docs/convenciones.md`, `.editorconfig` |
-| RNF-09 Pruebas automatizadas con xUnit en reglas críticas | ✅ | 695 métodos de prueba contra SQL Server real (T-11) |
+| RNF-09 Pruebas automatizadas con xUnit en reglas críticas | ✅ | 740 métodos de prueba contra SQL Server real (T-11) |
 | RNF-10 Funciona sin internet y existe respaldo de la base de demostración | ✅ | Bootstrap, iconos, tipografía y Chart.js son archivos locales (`RecursosLocalesTests` lo comprueba). Respaldo y restauración: `scripts/respaldar-bd.sql`, `scripts/restaurar-bd.sql` y `guia-de-demostracion.md` (T-46). **Salvedad:** los scripts no se pudieron ejecutar contra un SQL Server al escribirlos; hay que hacer el ensayo de la guía una vez |
 | RNF-11 Trazabilidad | ✅ | Ver RF-34. Se escribe y se conserva; para **consultarla** desde la aplicación falta CU-12 |
 
@@ -84,7 +84,7 @@ Lo que queda **no es código**, es del documento: la sección 1.1 (validación d
 | CU-03 Administrar médicos y horarios | ✅ | `/Medicos`, horarios por médico (Administrador) |
 | CU-04 Programar cita, "sugiere alternativas si hay conflicto" | 🟡 | Programa y rechaza conflictos con el motivo; **no sugiere alternativas** (RF-10) |
 | CU-05 Cancelar o reprogramar cita | ✅ | Agenda (Recepción), con aviso al médico |
-| CU-06 Registrar consulta y diagnóstico | ✅ | Agenda del médico y `/Consultas` |
+| CU-06 Registrar consulta y diagnóstico | ✅ | Agenda del médico y `/Consultas`; los diagnósticos se editan, agregan y retiran desde la consulta (T-51) |
 | CU-07 Registrar ingreso hospitalario | ✅ | Tablero de camas (Enfermería, Administrador) |
 | CU-08 Registrar egreso | ✅ | Tablero de camas |
 | CU-09 Registrar lote y movimientos | ✅ | `/Medicamentos` (Farmacia) |

@@ -1,6 +1,6 @@
 # Permisos por tabla: quién puede crear, consultar, actualizar y eliminar
 
-Última revisión: 5 de diciembre de 2026 (T-49: tipos de habitación, roles y descarte de notificaciones). Sale de la matriz de permisos (RN-07, `decisiones.md` sección 3) **y se comprobó contra el código**: el `[Authorize(Roles = ...)]` de cada acción de los controladores y lo que hace cada servicio con cada tabla.
+Última revisión: 8 de diciembre de 2026 (T-51: el Médico edita, agrega y retira los diagnósticos de sus consultas; antes, el 5 de diciembre, T-49: tipos de habitación, roles y descarte de notificaciones). Sale de la matriz de permisos (RN-07, `decisiones.md` sección 3) **y se comprobó contra el código**: el `[Authorize(Roles = ...)]` de cada acción de los controladores y lo que hace cada servicio con cada tabla.
 
 ## Cómo leer este documento
 
@@ -31,7 +31,7 @@ En las filas donde dice **baja** en lugar de **D**, la persona sí "elimina" des
 | **Pacientes** | R | CRU | R | R | — | — | — |
 | **Citas** | R | CRU | R (propias) | — | — | — | U (a "Atendida" al registrar la consulta) |
 | **Consultas** | — | — | CR (propias) | — | — | — | — |
-| **Diagnosticos** | — | — | CR (propias) | — | — | — | — |
+| **Diagnosticos** | — | — | CRU y baja (propias) | — | — | — | — |
 | **TiposHabitacion** (catálogo) | CRU | — | — | — | — | — | C (los 3 tipos iniciales, en la migración) |
 | **Habitaciones** | CRU | — | — | R | — | R (solo cifras) | — |
 | **Camas** | CRU | — | — | R | — | R (solo cifras) | — |
@@ -67,7 +67,7 @@ En las filas donde dice **baja** en lugar de **D**, la persona sí "elimina" des
 - **Pacientes.** **Recepción** es la única que registra, consulta y actualiza (incluye dar de baja y reactivar). **Administrador**, **Médico** y **Enfermería** solo consultan. Farmacia y Dirección no tienen acceso. Nadie los elimina: se dan de baja.
 - **Citas.** **Recepción** programa (C), consulta (R), cancela y reprograma (U). **Administrador** solo consulta. El **Médico** solo consulta **sus propias citas**; no las modifica directamente, pero al registrar una consulta el **Sistema** cambia esa cita a "Atendida". Nadie las elimina: una cita cancelada se queda registrada.
 - **Consultas.** Solo el **Médico** registra y consulta, y únicamente las de **sus propias citas**. Nadie las edita ni las elimina. Ni siquiera el Administrador las ve: según la matriz de permisos, solo el médico las consulta.
-- **Diagnosticos.** Igual que Consultas: se registran junto con la consulta, solo el **Médico** las crea y consulta (las suyas), y nadie las edita ni las elimina.
+- **Diagnosticos.** Se registran junto con la consulta y solo el **Médico** de esa consulta los ve y los cambia (los de sus propias citas). Desde la pantalla de la consulta puede **editar** el texto de un diagnóstico, **agregar** otro y **retirarlo** (T-51). Retirar es una **baja lógica**: la fila se conserva con `Activo` en falso y se muestra aparte como «retirado». Reglas: de 1 a 10 diagnósticos activos (no se retira el último), sin repetidos entre activos, y un retirado ya no se edita. Nadie elimina la fila. Al editar se sobrescribe el texto anterior (la auditoría guarda quién y cuándo, no el contenido).
 
 ### Hospitalización
 
@@ -91,7 +91,8 @@ Todas las tablas tienen consulta (R) y alguna forma de alta, cambio y baja; las 
 | Notificaciones | **Crear** a mano | Son el resultado de eventos del sistema (citas, stock, caducidad). Si alguien pudiera crearlas, podría fabricar alertas falsas, y las claves que evitan duplicados (RN-06) las controla el sistema. Lo demás sí se puede: consultar, marcar leída y descartar. |
 | Auditoria | **Todo menos consultar** | Es la bitácora de lo que pasó (RF-34, RNF-05). Si alguien pudiera editarla o borrarla, dejaría de servir como evidencia. Solo la escribe el sistema. |
 | MovimientosInventario y Lotes | **Editar y borrar** | Son historial: las existencias se calculan sumando movimientos. Un error se corrige con un ajuste, no reescribiendo el pasado. |
-| Consultas y Diagnosticos | **Editar y borrar** | Son parte del expediente clínico: se corrigen con una consulta nueva, no se reescriben. |
+| Consultas (y sus notas) | **Editar y borrar** | Son parte del expediente clínico: lo escrito en una consulta no se reescribe. |
+| Diagnosticos | **Borrar** | Se pueden editar y retirar (T-51), pero un diagnóstico retirado se conserva con `Activo` en falso: la fila nunca desaparece. |
 | Citas | **Borrar** | Una cita cancelada se conserva con su estado "Cancelada". |
 | Hospitalizaciones | **Borrar** | Se conserva el historial de ingresos y egresos. |
 

@@ -411,15 +411,22 @@ public class AccesoPorRolTests(TestDatabase db) : IClassFixture<TestDatabase>
         await using var fabrica = db.CrearFabrica();
         var (cliente, _) = await UsuariosDePrueba.IniciarSesionComoAsync(fabrica, rol);
 
-        foreach (var ruta in new[] { "/Consultas", "/Consultas/Registrar/1", "/Consultas/Ver/1" })
+        foreach (var ruta in new[] { "/Consultas", "/Consultas/Registrar/1", "/Consultas/Ver/1", "/Consultas/EditarDiagnostico/1" })
         {
             var pantalla = await cliente.GetAsync(ruta);
 
             Assert.True(EsAccesoDenegado(pantalla), $"{rol} no debería abrir {ruta}, pero recibió {(int)pantalla.StatusCode}.");
         }
 
-        var envio = await cliente.PostAsync("/Consultas/Registrar/1", new FormUrlEncodedContent([]));
-        Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a /Consultas/Registrar/1, pero recibió {(int)envio.StatusCode}.");
+        // T-51: lo mismo para los envíos que cambian diagnósticos (el rol se revisa antes que el token y que cualquier búsqueda).
+        foreach (var ruta in new[]
+                 {
+                     "/Consultas/Registrar/1", "/Consultas/EditarDiagnostico/1", "/Consultas/AgregarDiagnostico/1", "/Consultas/RetirarDiagnostico/1",
+                 })
+        {
+            var envio = await cliente.PostAsync(ruta, new FormUrlEncodedContent([]));
+            Assert.True(EsAccesoDenegado(envio), $"{rol} no debería poder enviar un POST a {ruta}, pero recibió {(int)envio.StatusCode}.");
+        }
     }
 
     [Theory]

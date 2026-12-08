@@ -698,7 +698,11 @@ public class ConsultaServiceTests(TestDatabase db) : IClassFixture<TestDatabase>
         Assert.Equal("Notas de la consulta", detalle.Notas);
 
         // En el orden en que se escribieron, no en orden alfabético.
-        Assert.Equal(new[] { "Segundo en alfabeto", "Alfa primero" }, detalle.Diagnosticos.ToArray());
+        Assert.Equal(new[] { "Segundo en alfabeto", "Alfa primero" }, detalle.Diagnosticos.Select(d => d.Descripcion).ToArray());
+
+        // Recién registrada no tiene nada retirado, y un médico con perfil activo puede modificar sus diagnósticos (T-51).
+        Assert.Empty(detalle.Retirados);
+        Assert.True(detalle.SePuedeModificar);
     }
 
     [Fact]

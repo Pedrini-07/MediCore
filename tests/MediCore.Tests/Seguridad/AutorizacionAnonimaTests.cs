@@ -29,6 +29,7 @@ public class AutorizacionAnonimaTests(MediCoreFactory fabrica) : IClassFixture<M
     [InlineData("/Consultas")]
     [InlineData("/Consultas/Registrar/1")]
     [InlineData("/Consultas/Ver/1")]
+    [InlineData("/Consultas/EditarDiagnostico/1")]
     [InlineData("/Notificaciones")]
     [InlineData("/Hospitalizacion")]
     [InlineData("/Hospitalizacion/Ingresar?camaId=1")]

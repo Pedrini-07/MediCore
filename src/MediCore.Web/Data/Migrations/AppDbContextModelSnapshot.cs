@@ -222,6 +222,9 @@ namespace MediCore.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
                     b.Property<int>("ConsultaId")
                         .HasColumnType("int");
 

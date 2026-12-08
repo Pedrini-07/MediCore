@@ -182,3 +182,4 @@ tests/MediCore.Tests/  pruebas xUnit
 | 7. Cierre y demo: datos de demostración (T-43), respaldo y restauración (T-46), guía de demostración, repaso contra el documento y cabeceras de seguridad (T-47) | En verificación |
 | 8. CRUD completo pedido por el profesor: tipos de habitación normalizados, roles personalizados y descarte de notificaciones (T-49) | En verificación |
 | 9. Avisos de inventario al instante, sin esperar al reloj ni reiniciar la aplicación (T-50) | En verificación |
+| 10. CRUD de diagnósticos: el médico edita, agrega y retira diagnósticos desde la pantalla de la consulta (T-51) | En verificación |

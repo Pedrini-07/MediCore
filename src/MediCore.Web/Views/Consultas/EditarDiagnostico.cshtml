@@ -1,0 +1,37 @@
+@model EditarDiagnosticoViewModel
+@using MediCore.Web.Data.Configurations
+@{
+    ViewData["Title"] = "Editar diagnóstico";
+
+    var diagnostico = Model.Diagnostico!;
+}
+
+<div class="encabezado-pagina">
+    <div>
+        <a class="enlace-volver" asp-action="Ver" asp-route-id="@diagnostico.ConsultaId"><i class="bi bi-arrow-left" aria-hidden="true"></i> Consulta</a>
+        <h1 class="h3">Editar diagnóstico</h1>
+        <p class="subtitulo">Consulta de @diagnostico.Paciente, cita del @diagnostico.FechaCita.ToString("dd/MM/yyyy HH:mm").</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-xl-8 col-xxl-6">
+        <partial name="_ErroresDelFormulario" />
+
+        <div class="panel">
+            <form asp-action="EditarDiagnostico" asp-route-id="@diagnostico.Id" method="post" novalidate>
+                <div class="mb-4">
+                    <label asp-for="Descripcion" class="form-label"></label>
+                    <input asp-for="Descripcion" class="form-control" maxlength="@DiagnosticoConfiguration.LongitudMaximaDescripcion" autocomplete="off" autofocus />
+                    <div class="form-text">Reemplaza el texto anterior. Escribe solo datos ficticios.</div>
+                    <span asp-validation-for="Descripcion" class="text-danger small"></span>
+                </div>
+
+                <div class="acciones-formulario">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar cambios</button>
+                    <a class="btn btn-outline-secondary" asp-action="Ver" asp-route-id="@diagnostico.ConsultaId">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

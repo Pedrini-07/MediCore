@@ -1,4 +1,5 @@
 @model DetalleDeConsulta
+@using MediCore.Web.Data.Configurations
 @{
     ViewData["Title"] = "Consulta";
 }
@@ -23,12 +24,65 @@
 
         <section class="panel mb-3" aria-labelledby="titulo-diagnosticos">
             <h2 class="h5" id="titulo-diagnosticos">@(Model.Diagnosticos.Count == 1 ? "Diagnóstico" : "Diagnósticos")</h2>
-            <ul class="diagnosticos-consulta mb-0">
+            <ul class="diagnosticos-consulta diagnosticos-editables mb-0">
                 @foreach (var diagnostico in Model.Diagnosticos)
                 {
-                    <li>@diagnostico</li>
+                    <li>
+                        @* Razor codifica el texto (no se interpreta como HTML). *@
+                        <span class="texto-diagnostico">@diagnostico.Descripcion</span>
+                        @if (Model.SePuedeModificar)
+                        {
+                            <span class="acciones-diagnostico">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="EditarDiagnostico" asp-route-id="@diagnostico.Id" title="Editar este diagnóstico">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i> Editar
+                                </a>
+                                @* Si queda un solo diagnóstico activo no se ofrece retirarlo: una consulta siempre conserva al menos uno. *@
+                                @if (Model.SePuedeRetirar)
+                                {
+                                    <form asp-action="RetirarDiagnostico" asp-route-id="@diagnostico.Id" method="post"
+                                          onsubmit="return confirm('¿Retirar este diagnóstico? Se conserva en «Diagnósticos retirados».');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Retirar este diagnóstico">
+                                            <i class="bi bi-x-lg" aria-hidden="true"></i> Retirar
+                                        </button>
+                                    </form>
+                                }
+                            </span>
+                        }
+                    </li>
                 }
             </ul>
+
+            @if (Model.SePuedeAgregar)
+            {
+                <form asp-action="AgregarDiagnostico" asp-route-id="@Model.Id" method="post" class="form-agregar-diagnostico" novalidate>
+                    <label for="nuevo-diagnostico" class="visually-hidden">Nuevo diagnóstico</label>
+                    <input id="nuevo-diagnostico" type="text" name="descripcion" class="form-control"
+                           maxlength="@DiagnosticoConfiguration.LongitudMaximaDescripcion" autocomplete="off" placeholder="Agregar otro diagnóstico" />
+                    <button type="submit" class="btn btn-outline-primary text-nowrap"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
+                </form>
+            }
+            else if (Model.SePuedeModificar)
+            {
+                <p class="form-text mt-3 mb-0">Esta consulta ya tiene @DiagnosticoConfiguration.MaximoPorConsulta diagnósticos, el máximo. Retira alguno para poder agregar otro.</p>
+            }
+            else
+            {
+                <p class="form-text mt-3 mb-0">@Model.MotivoNoModificable</p>
+            }
+
+            @* Baja lógica: lo retirado no cuenta ni se edita, pero se conserva y se puede consultar. *@
+            @if (Model.Retirados.Count > 0)
+            {
+                <details class="diagnosticos-retirados mt-3">
+                    <summary class="text-muted">Diagnósticos retirados (@Model.Retirados.Count)</summary>
+                    <ul class="diagnosticos-consulta text-muted mt-2 mb-0">
+                        @foreach (var retirado in Model.Retirados)
+                        {
+                            <li><s>@retirado.Descripcion</s></li>
+                        }
+                    </ul>
+                </details>
+            }
         </section>
 
         <section class="panel" aria-labelledby="titulo-notas">

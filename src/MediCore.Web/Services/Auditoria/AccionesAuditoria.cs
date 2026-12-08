@@ -38,6 +38,12 @@ public static class AccionesAuditoria
     // Consultas (RF-14): se audita el registro. El detalle lleva paciente, médico, cita y cuántos diagnósticos; NUNCA las notas ni el texto de los diagnósticos (RNF-03).
     public const string ConsultaRegistrada = "CONSULTA_REGISTRADA";
 
+    // Diagnósticos (T-51): agregar, editar y retirar un diagnóstico de una consulta ya registrada. Es información clínica, así que cada cambio deja huella
+    // (quién, cuándo y a qué paciente), pero el detalle NUNCA lleva el texto del diagnóstico, ni el anterior ni el nuevo (RNF-03).
+    public const string DiagnosticoAgregado = "DIAGNOSTICO_AGREGADO";
+    public const string DiagnosticoEditado = "DIAGNOSTICO_EDITADO";
+    public const string DiagnosticoRetirado = "DIAGNOSTICO_RETIRADO";
+
     // Habitaciones y camas (RF-17): se auditan las bajas y reactivaciones de habitaciones y sacar una cama de servicio o volver a ponerla. El detalle lleva solo códigos.
     public const string HabitacionActivada = "HABITACION_ACTIVADA";
     public const string HabitacionDesactivada = "HABITACION_DESACTIVADA";
